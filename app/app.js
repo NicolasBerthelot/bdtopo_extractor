@@ -292,7 +292,7 @@ function rendre() {
       a.textContent = `${e.classe}.parquet`;
     } else if (f === 'gpkg' && taille > SEUIL_GPKG_OCTETS) {
       alerte('Le GeoPackage se construit dans la mémoire de l\'onglet : à ce volume, l\'extraction risque d\'échouer. Le GeoParquet s\'écrit en flux sur le disque et convient aux gros volumes.');
-    } else if (!e.france) {
+    } else if (!e.france && e.count > 0) {
       alerte('Estimation d\'après les contours simplifiés : le nombre réel peut différer de quelques pour cent.', true);
     }
     if (e.source === 'index' && etat.catalogue && etat.catalogue.edition !== e.edition) {
