@@ -9,6 +9,10 @@ Page d'accueil du site (`../index.html`). Elle reprend le parcours du prototype 
 
 Le moteur partagé avec la preuve de concept est dans `../lib/` : `core.js` (DuckDB-WASM), `gpkg.js` (GeoPackage), `zones.js` (contours) et `selection.js` (zone d'extraction construite depuis la sélection : union des contours simplifiés pour l'estimation, puis des géométries exactes Admin Express pour l'extraction ; toute la France = pas de filtre spatial).
 
+## Estimation instantanée
+
+L'estimation sans filtre ne lit rien chez l'IGN : elle additionne les comptes par commune, département ou région de l'index embarqué `../data/index/` (`lib/index.js`). Cet index applique la méthode habituelle (centre de la bbox dans le contour simplifié). Il est recalculé chaque lundi par le workflow « Index d'estimation » (`scripts/build_index.py`), qui le commite s'il a changé ; on peut aussi le lancer à la main depuis l'onglet Actions. La requête en direct sur le GeoParquet ne sert plus qu'aux sélections avec un rectangle et aux classes absentes de l'index.
+
 ## État
 
 - Étape 1 : complète.

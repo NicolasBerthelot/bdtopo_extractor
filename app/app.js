@@ -4,6 +4,7 @@
 
 import { Moteur, bdtopoCatalogue, journalHttp } from '../lib/core.js';
 import { zoneDeSelection, zoneExacte } from '../lib/selection.js';
+import { chargerIndex, estimerDepuisIndex } from '../lib/index.js';
 import { monterChoixZone } from './zone.js';
 
 // Taille du fichier produit / octets par ligne du GeoParquet IGN (calibrage du README de
@@ -24,6 +25,7 @@ const fmtO = (o) => {
   while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
   return `${v.toLocaleString('fr-FR', { maximumFractionDigits: i > 1 ? 1 : 0 })} ${u[i]}`;
 };
+const dateFr = (d) => new Date(d).toLocaleDateString('fr-FR', { timeZone: 'UTC' });
 const fmtDuree = (ms) => {
   const s = Math.round(ms / 1000);
   return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}`;
@@ -52,21 +54,34 @@ const pret = (async () => {
   const [moteur, catalogue] = await Promise.all([Moteur.demarrer({ memoryLimit: '1GB' }), bdtopoCatalogue()]);
   etat.moteur = moteur;
   etat.catalogue = catalogue;
-  const sel = $('classe');
-  sel.innerHTML = '';
-  for (const nom of Object.keys(catalogue.classes).sort()) {
-    const o = document.createElement('option');
-    o.value = nom;
-    o.textContent = nom;
-    if (nom === 'batiment') o.selected = true;
-    sel.appendChild(o);
-  }
-  sel.disabled = false;
-  $('moteur-etat').textContent = `BD TOPO® édition du ${new Date(catalogue.edition).toLocaleDateString('fr-FR')}, ${Object.keys(catalogue.classes).length} classes. Moteur prêt en ${fmtDuree(performance.now() - t0)}.`;
+  remplirClasses(Object.keys(catalogue.classes));
+  rendre();
+  $('moteur-etat').textContent = `BD TOPO® édition du ${dateFr(catalogue.edition)}, ${Object.keys(catalogue.classes).length} classes. Moteur prêt en ${fmtDuree(performance.now() - t0)}.`;
 })();
 pret.catch((e) => {
   $('moteur-etat').textContent = `Le moteur d'extraction n'a pas pu démarrer : ${e.message || e}`;
   $('moteur-etat').classList.add('erreur');
+});
+
+// Liste des classes : tout de suite depuis l'index embarqué, complétée par le catalogue.
+function remplirClasses(noms) {
+  const sel = $('classe');
+  const actuelle = sel.disabled ? 'batiment' : sel.value;
+  const tous = new Set([...[...sel.options].map((o) => o.value).filter(Boolean), ...noms]);
+  sel.innerHTML = '';
+  for (const nom of [...tous].sort()) {
+    const o = document.createElement('option');
+    o.value = nom;
+    o.textContent = nom;
+    if (nom === actuelle) o.selected = true;
+    sel.appendChild(o);
+  }
+  sel.disabled = etat.occupe;
+}
+chargerIndex().then((meta) => {
+  etat.index = meta;
+  if (meta) remplirClasses(Object.keys(meta.classes));
+  rendre();
 });
 
 // ---------------------------------------------------------------------------------------
@@ -114,9 +129,17 @@ async function estimer() {
     }
   }, 4000);
   try {
+    // 1. Index embarqué : instantané, sans moteur ni lecture chez l'IGN.
+    const rapide = await estimerDepuisIndex(classe, etat.selection.picked).catch(() => null);
+    if (j !== jeton) return;
+    if (rapide) {
+      etat.estimation = { ...rapide, classe, source: 'index', octetsClasse: rapide.lignesClasse * rapide.octetsParLigne };
+      return;
+    }
+    // 2. Sinon (rectangle, classe absente de l'index) : requête en direct sur le GeoParquet.
     await pret;
     if (j !== jeton) return;
-    const url = etat.catalogue.classes[$('classe').value];
+    const url = etat.catalogue.classes[classe];
     const debut = performance.now();
     const zone = await zoneCourante();
     const L = await etat.moteur.layout(url);
@@ -124,14 +147,14 @@ async function estimer() {
       ? { count: L.lignes, octetsParLigne: L.octetsParLigne }
       : await etat.moteur.estimer(url, zone, []);
     if (j !== jeton) return;
-    etat.estimation = { ...e, classe: $('classe').value, url, lignesClasse: L.lignes, octetsClasse: L.lignes * L.octetsParLigne, france: zone === null, ms: performance.now() - debut };
+    etat.estimation = { ...e, classe, source: 'direct', edition: etat.catalogue.edition, url, lignesClasse: L.lignes, octetsClasse: L.lignes * L.octetsParLigne, france: zone === null, ms: performance.now() - debut };
   } catch (err) {
     if (j !== jeton) return;
     etat.estimation = { erreur: err.message || String(err), classe };
   } finally {
     clearTimeout(lent);
+    if (j === jeton) rendre();
   }
-  rendre();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -154,20 +177,22 @@ async function extraire() {
   prog.classList.remove('erreur');
   const tic = () => {
     const lus = journalHttp.slice(http0).reduce((s, r) => s + (r.octets || 0), 0);
-    prog.textContent = `Extraction en cours : ${fmtDuree(performance.now() - t0)}, ${fmtO(lus)} lus chez l'IGN`
+    prog.textContent = !etat.moteur ? `Démarrage du moteur d'extraction : ${fmtDuree(performance.now() - t0)}…` : `Extraction en cours : ${fmtDuree(performance.now() - t0)}, ${fmtO(lus)} lus chez l'IGN`
       + (ecrites != null ? `, ${fmtN(ecrites)} entités écrites` : '') + '…';
   };
   tic();
   const timer = setInterval(tic, 1000);
   try {
+    await pret;
+    const url = etat.catalogue.classes[classe] || e.url;
     const zone = await zoneExacte(await zoneCourante(), etat.moteur);
     const opts = { decouper: $('decouper').checked, couche: classe };
     let blob;
     if (f === 'geoparquet') {
       const cible = navigator.storage && navigator.storage.getDirectory ? 'opfs' : 'memoire';
-      blob = await etat.moteur.extraireGeoParquet(e.url, zone, [], { ...opts, cible });
+      blob = await etat.moteur.extraireGeoParquet(url, zone, [], { ...opts, cible });
     } else {
-      blob = await etat.moteur.extraireGpkgSqlite(e.url, zone, [], { ...opts, onProgress: (n) => { ecrites = n; } });
+      blob = await etat.moteur.extraireGpkgSqlite(url, zone, [], { ...opts, onProgress: (n) => { ecrites = n; } });
     }
     if (j !== jeton) return;
     etat.fichier = { blob, nom: `${classe}_${nomZone()}.${EXT[f]}` };
@@ -263,18 +288,21 @@ function rendre() {
       lien.hidden = false;
       lien.innerHTML = 'La classe entière sur toute la France se télécharge directement chez l\'IGN, sans traitement : <a></a>';
       const a = lien.querySelector('a');
-      a.href = e.url;
+      a.href = (etat.catalogue && etat.catalogue.classes[e.classe]) || e.url;
       a.textContent = `${e.classe}.parquet`;
     } else if (f === 'gpkg' && taille > SEUIL_GPKG_OCTETS) {
       alerte('Le GeoPackage se construit dans la mémoire de l\'onglet : à ce volume, l\'extraction risque d\'échouer. Le GeoParquet s\'écrit en flux sur le disque et convient aux gros volumes.');
     } else if (!e.france) {
-      alerte('Estimation rapide d\'après les contours simplifiés : le nombre réel peut différer de quelques pour cent.', true);
+      alerte('Estimation d\'après les contours simplifiés : le nombre réel peut différer de quelques pour cent.', true);
+    }
+    if (e.source === 'index' && etat.catalogue && etat.catalogue.edition !== e.edition) {
+      alerte(`Estimation tirée de l'index de l'édition du ${dateFr(e.edition)} ; l'extraction lira l'édition du ${dateFr(etat.catalogue.edition)}. L'écart est en général faible.`, true);
     }
   }
   $('extraire').disabled = !extractible || etat.occupe;
   $('extraire').textContent = etat.occupe ? 'Extraction en cours…' : 'Extraire';
   $('enregistrer').hidden = !etat.fichier || etat.occupe;
-  $('classe').disabled = !etat.catalogue || etat.occupe;
+  $('classe').disabled = !(etat.catalogue || etat.index) || etat.occupe;
 }
 
 $('classe').addEventListener('change', () => { invalider(); if (etat.selection.validated) estimer(); });
