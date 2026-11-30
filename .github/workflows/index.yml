@@ -1,0 +1,52 @@
+# Régénère l'index embarqué (data/index/) qui sert à l'estimation instantanée :
+# comptes d'entités par commune, département et région pour chaque classe BD Topo.
+# Le script relit le catalogue IGN : une nouvelle édition est prise en compte d'elle-même.
+name: Index d'estimation
+
+on:
+  schedule:
+    - cron: '17 3 * * 1' # chaque lundi, 3 h 17 UTC
+  workflow_dispatch:
+    inputs:
+      classes:
+        description: "Classes à recalculer, séparées par des virgules (vide : toutes)"
+        required: false
+        default: ''
+  push:
+    branches-ignore: [main]
+    paths:
+      - scripts/build_index.py
+      - .github/workflows/index.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: index-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install duckdb==1.5.6
+      - name: Calcul de l'index
+        env:
+          CLASSES: ${{ github.event.inputs.classes }}
+        run: python scripts/build_index.py ${CLASSES:+--classes "$CLASSES"}
+      - name: Commit si l'index a changé
+        run: |
+          git add data/index
+          if git diff --cached --quiet; then
+            echo "Index inchangé."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Index d'estimation : $(python -c "import json; print(json.load(open('data/index/meta.json'))['edition'])")"
+          git push

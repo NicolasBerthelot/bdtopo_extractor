@@ -1,0 +1,523 @@
+{
+ "edition": "2026-09-15",
+ "genere": "2026-11-30T20:00:22Z",
+ "methode": "entités dont le centre de la bbox tombe dans le contour simplifié de la commune",
+ "regionDuDepartement": {
+  "01": "84",
+  "02": "32",
+  "03": "84",
+  "04": "93",
+  "05": "93",
+  "06": "93",
+  "07": "84",
+  "08": "44",
+  "09": "76",
+  "10": "44",
+  "11": "76",
+  "12": "76",
+  "13": "93",
+  "14": "28",
+  "15": "84",
+  "16": "75",
+  "17": "75",
+  "18": "24",
+  "19": "75",
+  "21": "27",
+  "22": "53",
+  "23": "75",
+  "24": "75",
+  "25": "27",
+  "26": "84",
+  "27": "28",
+  "28": "24",
+  "29": "53",
+  "2A": "94",
+  "2B": "94",
+  "30": "76",
+  "31": "76",
+  "32": "76",
+  "33": "75",
+  "34": "76",
+  "35": "53",
+  "36": "24",
+  "37": "24",
+  "38": "84",
+  "39": "27",
+  "40": "75",
+  "41": "24",
+  "42": "84",
+  "43": "84",
+  "44": "52",
+  "45": "24",
+  "46": "76",
+  "47": "75",
+  "48": "76",
+  "49": "52",
+  "50": "28",
+  "51": "44",
+  "52": "44",
+  "53": "52",
+  "54": "44",
+  "55": "44",
+  "56": "53",
+  "57": "44",
+  "58": "27",
+  "59": "32",
+  "60": "32",
+  "61": "28",
+  "62": "32",
+  "63": "84",
+  "64": "75",
+  "65": "76",
+  "66": "76",
+  "67": "44",
+  "68": "44",
+  "69": "84",
+  "70": "27",
+  "71": "27",
+  "72": "52",
+  "73": "84",
+  "74": "84",
+  "75": "11",
+  "76": "28",
+  "77": "11",
+  "78": "11",
+  "79": "75",
+  "80": "32",
+  "81": "76",
+  "82": "76",
+  "83": "93",
+  "84": "93",
+  "85": "52",
+  "86": "75",
+  "87": "75",
+  "88": "44",
+  "89": "27",
+  "90": "27",
+  "91": "11",
+  "92": "11",
+  "93": "11",
+  "94": "11",
+  "95": "11",
+  "971": "01",
+  "972": "02",
+  "973": "03",
+  "974": "04",
+  "976": "06"
+ },
+ "classes": {
+  "adresse_ban": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/adresse_ban.parquet",
+   "lignes": 27086379,
+   "octetsParLigne": 79.9,
+   "comptes": true,
+   "dansLesCommunes": 27055572
+  },
+  "aerodrome": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/aerodrome.parquet",
+   "lignes": 1367,
+   "octetsParLigne": 469.38,
+   "comptes": true,
+   "dansLesCommunes": 1343
+  },
+  "arrondissement": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/arrondissement.parquet",
+   "lignes": 333,
+   "octetsParLigne": 266090.93,
+   "comptes": true,
+   "dansLesCommunes": 331
+  },
+  "arrondissement_municipal": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/arrondissement_municipal.parquet",
+   "lignes": 45,
+   "octetsParLigne": 16788.02,
+   "comptes": true,
+   "dansLesCommunes": 42
+  },
+  "bassin_versant_topographique": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/bassin_versant_topographique.parquet",
+   "lignes": 6633,
+   "octetsParLigne": 12158.82,
+   "comptes": true,
+   "dansLesCommunes": 6545
+  },
+  "batiment": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/batiment.parquet",
+   "lignes": 51484368,
+   "octetsParLigne": 143.2,
+   "comptes": true,
+   "dansLesCommunes": 51396938
+  },
+  "batiment_rnb_lien_bdtopo": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/batiment_rnb_lien_bdtopo.parquet",
+   "lignes": 48398492,
+   "octetsParLigne": 98.7,
+   "comptes": true,
+   "dansLesCommunes": 48319241
+  },
+  "canalisation": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/canalisation.parquet",
+   "lignes": 8180,
+   "octetsParLigne": 112.12,
+   "comptes": true,
+   "dansLesCommunes": 8129
+  },
+  "canton": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/canton.parquet",
+   "lignes": 2054,
+   "octetsParLigne": 67429.13,
+   "comptes": true,
+   "dansLesCommunes": 2032
+  },
+  "cimetiere": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/cimetiere.parquet",
+   "lignes": 49873,
+   "octetsParLigne": 224.74,
+   "comptes": true,
+   "dansLesCommunes": 49814
+  },
+  "collectivite_territoriale": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/collectivite_territoriale.parquet",
+   "lignes": 103,
+   "octetsParLigne": 656807.11,
+   "comptes": true,
+   "dansLesCommunes": 98
+  },
+  "commune": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/commune.parquet",
+   "lignes": 34877,
+   "octetsParLigne": 8908.41,
+   "comptes": true,
+   "dansLesCommunes": 34837
+  },
+  "commune_associee_ou_deleguee": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/commune_associee_ou_deleguee.parquet",
+   "lignes": 2566,
+   "octetsParLigne": 10387.01,
+   "comptes": true,
+   "dansLesCommunes": 2566
+  },
+  "condominium": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/condominium.parquet",
+   "lignes": 1,
+   "octetsParLigne": 930.0,
+   "comptes": true,
+   "dansLesCommunes": 0
+  },
+  "construction_lineaire": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/construction_lineaire.parquet",
+   "lignes": 941628,
+   "octetsParLigne": 110.98,
+   "comptes": true,
+   "dansLesCommunes": 929401
+  },
+  "construction_ponctuelle": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/construction_ponctuelle.parquet",
+   "lignes": 324536,
+   "octetsParLigne": 60.94,
+   "comptes": true,
+   "dansLesCommunes": 323442
+  },
+  "construction_surfacique": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/construction_surfacique.parquet",
+   "lignes": 20738,
+   "octetsParLigne": 214.79,
+   "comptes": true,
+   "dansLesCommunes": 20651
+  },
+  "cours_d_eau": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/cours_d_eau.parquet",
+   "lignes": 155748,
+   "octetsParLigne": 2879.76,
+   "comptes": true,
+   "dansLesCommunes": 155044
+  },
+  "departement": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/departement.parquet",
+   "lignes": 101,
+   "octetsParLigne": 662679.42,
+   "comptes": true,
+   "dansLesCommunes": 99
+  },
+  "detail_hydrographique": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/detail_hydrographique.parquet",
+   "lignes": 188045,
+   "octetsParLigne": 57.37,
+   "comptes": true,
+   "dansLesCommunes": 183189
+  },
+  "detail_orographique": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/detail_orographique.parquet",
+   "lignes": 182336,
+   "octetsParLigne": 57.94,
+   "comptes": true,
+   "dansLesCommunes": 175448
+  },
+  "epci": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/epci.parquet",
+   "lignes": 1264,
+   "octetsParLigne": 99382.83,
+   "comptes": true,
+   "dansLesCommunes": 1262
+  },
+  "equipement_de_transport": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/equipement_de_transport.parquet",
+   "lignes": 187987,
+   "octetsParLigne": 135.17,
+   "comptes": true,
+   "dansLesCommunes": 186840
+  },
+  "erp": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/erp.parquet",
+   "lignes": 219646,
+   "octetsParLigne": 58.55,
+   "comptes": true,
+   "dansLesCommunes": 219613
+  },
+  "foret_publique": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/foret_publique.parquet",
+   "lignes": 17249,
+   "octetsParLigne": 8748.19,
+   "comptes": true,
+   "dansLesCommunes": 17233
+  },
+  "haie": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/haie.parquet",
+   "lignes": 20529039,
+   "octetsParLigne": 101.86,
+   "comptes": true,
+   "dansLesCommunes": 20524625
+  },
+  "itineraire_autre": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/itineraire_autre.parquet",
+   "lignes": 26399,
+   "octetsParLigne": 9219.91,
+   "comptes": true,
+   "dansLesCommunes": 26298
+  },
+  "lien_adresse_vers_bdtopo": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/lien_adresse_vers_bdtopo.parquet",
+   "lignes": 26821431,
+   "octetsParLigne": 91.94,
+   "comptes": true,
+   "dansLesCommunes": 26791466
+  },
+  "lieu_dit_non_habite": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/lieu_dit_non_habite.parquet",
+   "lignes": 486103,
+   "octetsParLigne": 57.65,
+   "comptes": true,
+   "dansLesCommunes": 485903
+  },
+  "ligne_electrique": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/ligne_electrique.parquet",
+   "lignes": 14486,
+   "octetsParLigne": 346.01,
+   "comptes": true,
+   "dansLesCommunes": 14455
+  },
+  "ligne_orographique": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/ligne_orographique.parquet",
+   "lignes": 705538,
+   "octetsParLigne": 225.91,
+   "comptes": true,
+   "dansLesCommunes": 703400
+  },
+  "limite_terre_mer": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/limite_terre_mer.parquet",
+   "lignes": 66232,
+   "octetsParLigne": 1072.95,
+   "comptes": true,
+   "dansLesCommunes": 23076
+  },
+  "noeud_hydrographique": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/noeud_hydrographique.parquet",
+   "lignes": 3279673,
+   "octetsParLigne": 59.41,
+   "comptes": true,
+   "dansLesCommunes": 3225005
+  },
+  "non_communication": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/non_communication.parquet",
+   "lignes": 19410,
+   "octetsParLigne": 56.52,
+   "comptes": true,
+   "dansLesCommunes": 19397
+  },
+  "parc_ou_reserve": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/parc_ou_reserve.parquet",
+   "lignes": 8164,
+   "octetsParLigne": 18622.04,
+   "comptes": true,
+   "dansLesCommunes": 7775
+  },
+  "piste_d_aerodrome": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/piste_d_aerodrome.parquet",
+   "lignes": 2031,
+   "octetsParLigne": 918.3,
+   "comptes": true,
+   "dansLesCommunes": 2009
+  },
+  "plan_d_eau": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/plan_d_eau.parquet",
+   "lignes": 34844,
+   "octetsParLigne": 1898.92,
+   "comptes": true,
+   "dansLesCommunes": 34733
+  },
+  "point_d_acces": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/point_d_acces.parquet",
+   "lignes": 113,
+   "octetsParLigne": 68.02,
+   "comptes": true,
+   "dansLesCommunes": 113
+  },
+  "point_de_repere": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/point_de_repere.parquet",
+   "lignes": 688268,
+   "octetsParLigne": 56.7,
+   "comptes": true,
+   "dansLesCommunes": 687901
+  },
+  "point_du_reseau": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/point_du_reseau.parquet",
+   "lignes": 259249,
+   "octetsParLigne": 58.2,
+   "comptes": true,
+   "dansLesCommunes": 258838
+  },
+  "poste_de_transformation": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/poste_de_transformation.parquet",
+   "lignes": 4133,
+   "octetsParLigne": 195.86,
+   "comptes": true,
+   "dansLesCommunes": 4128
+  },
+  "pylone": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/pylone.parquet",
+   "lignes": 262772,
+   "octetsParLigne": 56.18,
+   "comptes": true,
+   "dansLesCommunes": 262665
+  },
+  "region": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/region.parquet",
+   "lignes": 18,
+   "octetsParLigne": 2762545.06,
+   "comptes": true,
+   "dansLesCommunes": 17
+  },
+  "reservoir": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/reservoir.parquet",
+   "lignes": 94639,
+   "octetsParLigne": 329.54,
+   "comptes": true,
+   "dansLesCommunes": 94499
+  },
+  "route_numerotee_ou_nommee": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/route_numerotee_ou_nommee.parquet",
+   "lignes": 78513,
+   "octetsParLigne": 4531.93,
+   "comptes": true,
+   "dansLesCommunes": 78072
+  },
+  "section_de_points_de_repere": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/section_de_points_de_repere.parquet",
+   "lignes": 143314,
+   "octetsParLigne": 1961.58,
+   "comptes": true,
+   "dansLesCommunes": 143215
+  },
+  "surface_hydrographique": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/surface_hydrographique.parquet",
+   "lignes": 992259,
+   "octetsParLigne": 579.28,
+   "comptes": true,
+   "dansLesCommunes": 987617
+  },
+  "terrain_de_sport": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/terrain_de_sport.parquet",
+   "lignes": 144746,
+   "octetsParLigne": 149.98,
+   "comptes": true,
+   "dansLesCommunes": 144432
+  },
+  "toponymie": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/toponymie.parquet",
+   "lignes": 2756132,
+   "octetsParLigne": 54.49,
+   "comptes": true,
+   "dansLesCommunes": 2740377
+  },
+  "transport_par_cable": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/transport_par_cable.parquet",
+   "lignes": 3069,
+   "octetsParLigne": 216.04,
+   "comptes": true,
+   "dansLesCommunes": 3042
+  },
+  "troncon_de_route": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/troncon_de_route.parquet",
+   "lignes": 20569083,
+   "octetsParLigne": 188.32,
+   "comptes": true,
+   "dansLesCommunes": 20528338
+  },
+  "troncon_de_voie_ferree": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/troncon_de_voie_ferree.parquet",
+   "lignes": 104400,
+   "octetsParLigne": 203.56,
+   "comptes": true,
+   "dansLesCommunes": 104125
+  },
+  "troncon_hydrographique": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/troncon_hydrographique.parquet",
+   "lignes": 3380754,
+   "octetsParLigne": 300.7,
+   "comptes": true,
+   "dansLesCommunes": 3326972
+  },
+  "voie_ferree_nommee": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/voie_ferree_nommee.parquet",
+   "lignes": 160,
+   "octetsParLigne": 8767.96,
+   "comptes": true,
+   "dansLesCommunes": 159
+  },
+  "voie_nommee": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/voie_nommee.parquet",
+   "lignes": 2382586,
+   "octetsParLigne": 488.42,
+   "comptes": true,
+   "dansLesCommunes": 2379862
+  },
+  "zone_d_activite_ou_d_interet": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/zone_d_activite_ou_d_interet.parquet",
+   "lignes": 616091,
+   "octetsParLigne": 249.21,
+   "comptes": true,
+   "dansLesCommunes": 610097
+  },
+  "zone_d_estran": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/zone_d_estran.parquet",
+   "lignes": 20686,
+   "octetsParLigne": 1183.18,
+   "comptes": true,
+   "dansLesCommunes": 3251
+  },
+  "zone_d_habitation": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/zone_d_habitation.parquet",
+   "lignes": 1154044,
+   "octetsParLigne": 242.51,
+   "comptes": true,
+   "dansLesCommunes": 1153069
+  },
+  "zone_de_vegetation": {
+   "url": "https://data.geopf.fr/chunk/telechargement/download/BDTOPO_PQT/BDTOPO_TOUSTHEMES_3-5_GEOPARQUET_WGS84G_FRA_2026-09-15/zone_de_vegetation.parquet",
+   "lignes": 13868344,
+   "octetsParLigne": 1011.05,
+   "comptes": true,
+   "dansLesCommunes": 13844682
+  }
+ }
+}
