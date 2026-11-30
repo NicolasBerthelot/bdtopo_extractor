@@ -16,9 +16,9 @@ Aucun serveur : la page est servie telle quelle (GitHub Pages ou tout hébergeme
 |---|---|
 | `index.html` | Formulaire, banc de mesure et journal |
 | `poc.js` | Interface, mesures, banc de référence |
-| `core.js` | Catalogue IGN, moteur DuckDB-WASM, estimation, extraction GeoParquet et GeoPackage |
-| `gpkg.js` | Écriture d'un GeoPackage avec SQLite WASM (tables `gpkg_*`, en-tête GP, index R*Tree) |
-| `zones.js` | Contours simplifiés embarqués (`../data/zones/`, repris de `test_bdtopo_extractor`) et géométrie exacte lue dans Admin Express (FlatGeobuf) |
+| `../lib/core.js` | Catalogue IGN, moteur DuckDB-WASM, estimation, extraction GeoParquet et GeoPackage |
+| `../lib/gpkg.js` | Écriture d'un GeoPackage avec SQLite WASM (tables `gpkg_*`, en-tête GP, index R*Tree) |
+| `../lib/zones.js` | Contours simplifiés embarqués (`../data/zones/`, repris de `test_bdtopo_extractor`) et géométrie exacte lue dans Admin Express (FlatGeobuf) |
 
 Dépendances, toutes chargées depuis jsDelivr avec une version exacte :
 DuckDB-WASM `1.33.1-dev65.0` (DuckDB 1.5.6, extensions `spatial` et `parquet`), SQLite WASM `3.54.1-build1`, `flatgeobuf` `4.6.1`, police Marianne (`@gouvfr/dsfr` `1.14.2`).
@@ -71,7 +71,7 @@ Calibrage de la taille estimée, à partir des octets par ligne du GeoParquet IG
 
 ## Ce que la preuve de concept a appris
 
-### Pièges rencontrés (tous contournés dans `core.js`)
+### Pièges rencontrés (tous contournés dans `lib/core.js`)
 
 1. **`data.geopf.fr` répond 200, et non 206, à un `HEAD` portant `Range: bytes=0-`**, alors que ses `GET` partiels répondent bien 206. DuckDB-WASM en conclut que le serveur ne gère pas les lectures partielles, puis refuse le fichier ou, selon les options, **le télécharge en entier (7 à 9 Go)**. Contournement : une sonde dans le worker présente 206 à DuckDB pour ce `HEAD` précis, après avoir vérifié côté page qu'un `GET` partiel répond bien 206. Les lectures complètes sont interdites (`allowFullHTTPReads: false`, `forceFullHTTPReads: false` explicitement : sans ce dernier, un `GET` complet a été observé).
 2. **La métadonnée `geo` des GeoParquet IGN fait échouer DuckDB-WASM** (« stoi: no conversion », en 1.5.4 comme en 1.5.6, y compris sur un GeoParquet minimal écrit par DuckDB lui-même : c'est un défaut de la build WASM). Contournement : `SET enable_geoparquet_conversion = false`. La colonne `geom` est quand même lue en `GEOMETRY('EPSG:4326')` grâce au type logique Parquet GEOMETRY que portent ces fichiers (écrits par DuckDB 1.5.5). En sortie, la métadonnée `geo` est posée à la main (`KV_METADATA`).
