@@ -74,7 +74,11 @@ export class GpkgWriter {
       bind: ['WGS 84 geodetic', 4326, 'EPSG', 4326, WGS84_WKT, 'longitude/latitude coordinates in decimal degrees on the WGS 84 spheroid'],
     });
     const cols = columns.map((c) => `${quote(c.name)} ${c.type}`).join(', ');
-    db.exec(`CREATE TABLE ${quote(table)} (fid INTEGER PRIMARY KEY AUTOINCREMENT, geom GEOMETRY${cols ? ', ' + cols : ''})`);
+    // La BD Topo a déjà une colonne « fid » : la clé primaire GeoPackage prend un autre
+    // nom si besoin (GDAL et QGIS la détectent comme clé quel que soit son nom).
+    const existants = new Set(columns.map((c) => c.name.toLowerCase()));
+    this.pk = ['fid', 'gpkg_fid', 'gpkg_fid_'].find((n) => !existants.has(n));
+    db.exec(`CREATE TABLE ${quote(table)} (${quote(this.pk)} INTEGER PRIMARY KEY AUTOINCREMENT, geom GEOMETRY${cols ? ', ' + cols : ''})`);
     db.exec({
       sql: 'INSERT INTO gpkg_contents (table_name, data_type, identifier, srs_id) VALUES (?, ?, ?, ?)',
       bind: [table, 'features', table, srsId],
@@ -129,7 +133,7 @@ export class GpkgWriter {
     const db = this.db;
     db.exec(`CREATE VIRTUAL TABLE ${quote(rt)} USING rtree(id, minx, maxx, miny, maxy)`);
     // Enveloppe relue dans l'en-tête GeoPackage (octets 9 à 40).
-    const rows = db.prepare(`SELECT fid, geom FROM ${quote(t)} WHERE geom IS NOT NULL`);
+    const rows = db.prepare(`SELECT ${quote(this.pk)}, geom FROM ${quote(t)} WHERE geom IS NOT NULL`);
     const ins = db.prepare(`INSERT INTO ${quote(rt)} VALUES (?, ?, ?, ?, ?)`);
     while (rows.step()) {
       const fid = rows.get(0);
@@ -148,21 +152,22 @@ export class GpkgWriter {
     // Déclencheurs de la spécification : ils maintiennent l'index si le fichier est
     // modifié ensuite dans un SIG. Ils ne s'exécutent pas ici.
     const T = quote(t);
+    const F = quote(this.pk);
     const R = quote(rt);
     const trig = (suffix) => quote(`${rt}_${suffix}`);
     db.exec(`
-CREATE TRIGGER ${trig('insert')} AFTER INSERT ON ${T} WHEN (new.geom NOT NULL AND NOT ST_IsEmpty(NEW.geom))
-BEGIN INSERT OR REPLACE INTO ${R} VALUES (NEW.fid, ST_MinX(NEW.geom), ST_MaxX(NEW.geom), ST_MinY(NEW.geom), ST_MaxY(NEW.geom)); END;
-CREATE TRIGGER ${trig('update1')} AFTER UPDATE OF geom ON ${T} WHEN OLD.fid = NEW.fid AND (NEW.geom NOTNULL AND NOT ST_IsEmpty(NEW.geom))
-BEGIN INSERT OR REPLACE INTO ${R} VALUES (NEW.fid, ST_MinX(NEW.geom), ST_MaxX(NEW.geom), ST_MinY(NEW.geom), ST_MaxY(NEW.geom)); END;
-CREATE TRIGGER ${trig('update2')} AFTER UPDATE OF geom ON ${T} WHEN OLD.fid = NEW.fid AND (NEW.geom ISNULL OR ST_IsEmpty(NEW.geom))
-BEGIN DELETE FROM ${R} WHERE id = OLD.fid; END;
-CREATE TRIGGER ${trig('update3')} AFTER UPDATE ON ${T} WHEN OLD.fid != NEW.fid AND (NEW.geom NOTNULL AND NOT ST_IsEmpty(NEW.geom))
-BEGIN DELETE FROM ${R} WHERE id = OLD.fid; INSERT OR REPLACE INTO ${R} VALUES (NEW.fid, ST_MinX(NEW.geom), ST_MaxX(NEW.geom), ST_MinY(NEW.geom), ST_MaxY(NEW.geom)); END;
-CREATE TRIGGER ${trig('update4')} AFTER UPDATE ON ${T} WHEN OLD.fid != NEW.fid AND (NEW.geom ISNULL OR ST_IsEmpty(NEW.geom))
-BEGIN DELETE FROM ${R} WHERE id IN (OLD.fid, NEW.fid); END;
-CREATE TRIGGER ${trig('delete')} AFTER DELETE ON ${T} WHEN old.geom NOT NULL
-BEGIN DELETE FROM ${R} WHERE id = OLD.fid; END;`);
+CREATE TRIGGER ${trig('insert')} AFTER INSERT ON ${T} WHEN (NEW.geom NOT NULL AND NOT ST_IsEmpty(NEW.geom))
+BEGIN INSERT OR REPLACE INTO ${R} VALUES (NEW.${F}, ST_MinX(NEW.geom), ST_MaxX(NEW.geom), ST_MinY(NEW.geom), ST_MaxY(NEW.geom)); END;
+CREATE TRIGGER ${trig('update1')} AFTER UPDATE OF geom ON ${T} WHEN OLD.${F} = NEW.${F} AND (NEW.geom NOTNULL AND NOT ST_IsEmpty(NEW.geom))
+BEGIN INSERT OR REPLACE INTO ${R} VALUES (NEW.${F}, ST_MinX(NEW.geom), ST_MaxX(NEW.geom), ST_MinY(NEW.geom), ST_MaxY(NEW.geom)); END;
+CREATE TRIGGER ${trig('update2')} AFTER UPDATE OF geom ON ${T} WHEN OLD.${F} = NEW.${F} AND (NEW.geom ISNULL OR ST_IsEmpty(NEW.geom))
+BEGIN DELETE FROM ${R} WHERE id = OLD.${F}; END;
+CREATE TRIGGER ${trig('update3')} AFTER UPDATE ON ${T} WHEN OLD.${F} != NEW.${F} AND (NEW.geom NOTNULL AND NOT ST_IsEmpty(NEW.geom))
+BEGIN DELETE FROM ${R} WHERE id = OLD.${F}; INSERT OR REPLACE INTO ${R} VALUES (NEW.${F}, ST_MinX(NEW.geom), ST_MaxX(NEW.geom), ST_MinY(NEW.geom), ST_MaxY(NEW.geom)); END;
+CREATE TRIGGER ${trig('update4')} AFTER UPDATE ON ${T} WHEN OLD.${F} != NEW.${F} AND (NEW.geom ISNULL OR ST_IsEmpty(NEW.geom))
+BEGIN DELETE FROM ${R} WHERE id IN (OLD.${F}, NEW.${F}); END;
+CREATE TRIGGER ${trig('delete')} AFTER DELETE ON ${T} WHEN OLD.geom NOT NULL
+BEGIN DELETE FROM ${R} WHERE id = OLD.${F}; END;`);
   }
 
   /** Termine l'écriture et renvoie le fichier GeoPackage en octets. */

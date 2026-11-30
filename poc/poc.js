@@ -49,7 +49,8 @@ async function mesurer(operation, contexte, fn) {
     const res = await fn();
     Object.assign(ligne, res);
   } catch (e) {
-    ligne.erreur = String(e && e.message ? e.message : e).slice(0, 400);
+    const msg = String(e && e.message ? e.message : e);
+    ligne.erreur = msg.length > 700 ? `${msg.slice(0, 250)} … ${msg.slice(-400)}` : msg;
   } finally {
     clearInterval(timer);
     echantillon();
@@ -361,4 +362,4 @@ $('copier').onclick = () => navigator.clipboard.writeText($('resultats').textCon
 
 ajouterFiltre('usage_1', '=', 'Résidentiel');
 ajouterFiltre('hauteur', '>=', '8');
-window.__poc = { journal, journalHttp, banc, grosVolume, get moteur() { return moteur; } };
+window.__poc = { journal, journalHttp, banc, grosVolume, opEstimer, opCompter, opExtraire, REFERENCES, get moteur() { return moteur; } };
