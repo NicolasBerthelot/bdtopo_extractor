@@ -5,7 +5,8 @@ Page d'accueil du site (`../index.html`). Elle reprend le parcours du prototype 
 | Fichier | Rôle |
 |---|---|
 | `zone.js`, `zone.css` | Étape 1 « Choisir la zone », portée de `zone_picker` (version Streamlit) : clic région / département / commune selon le zoom, rectangle, recherche tolérante aux fautes, « Toute la France », validation. Le protocole des composants Streamlit est remplacé par le rappel `onChange({ picked, validated })`. |
-| `app.js`, `app.css` | Branche la sélection sur le moteur (`../lib/`) : estimation dès la validation de la zone, extraction, enregistrement. |
+| `donnees.js`, `themes.js`, `icons/` | Étape 2 « Choisir les données » : les 7 thèmes du prototype en accordéons (pictogrammes repris), recherche, sélection d'un thème entier, filtres (min / max pour les champs numériques, pastilles ou recherche pour les modalités), panier. Documentation et champs des classes : instantanés `../data/classes/` repris de la version Streamlit. |
+| `app.js`, `app.css` | Étape 3 « Format du fichier » (GeoParquet ou GeoPackage, WGS 84, Lambert-93 ou Web Mercator, découpage) et récapitulatif : estimation par classe, « Il manque encore », extraction de toutes les classes, enregistrement. |
 
 Le moteur partagé avec la preuve de concept est dans `../lib/` : `core.js` (DuckDB-WASM), `gpkg.js` (GeoPackage), `zones.js` (contours) et `selection.js` (zone d'extraction construite depuis la sélection : union des contours simplifiés pour l'estimation, puis des géométries exactes Admin Express pour l'extraction ; toute la France = pas de filtre spatial).
 
@@ -15,9 +16,11 @@ L'estimation sans filtre ne lit rien chez l'IGN : elle additionne les comptes pa
 
 ## État
 
-- Étape 1 : complète.
-- Étape 2 « Données et téléchargement » : **provisoire** (une classe, sans filtre, GeoParquet en flux ou GeoPackage). Classe entière sur toute la France au-delà de 500 Mo : lien direct vers le fichier IGN. GeoPackage au-delà de ~600 Mo estimés : avertissement.
-- À porter ensuite : thèmes en accordéons, filtres, panier, format et système de coordonnées, récapitulatif (cf. `app.py` de la version Streamlit).
+- Étapes 1 à 3 et récapitulatif portés.
+- Estimation progressive : sans filtre, l'index donne le résultat tout de suite ; avec des filtres, il donne une borne (« au plus N »), affinée par une requête en direct.
+- GeoParquet : un fichier par classe, écrit en flux sur le disque (OPFS) ; « Tout enregistrer dans un dossier » sous Chromium. GeoPackage : un seul fichier, une table par classe, construit en mémoire (avertissement au-delà de ~600 Mo estimés).
+- Classe entière sur toute la France au-delà de 500 Mo : lien direct vers le fichier IGN.
+- Non porté : l'aperçu cartographique après extraction.
 
 ## Vérifié dans le navigateur (30/11/2026)
 

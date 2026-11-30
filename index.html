@@ -106,37 +106,60 @@
 <section id="ex-donnees" class="etape" aria-labelledby="ex-donnees-t">
   <div class="zone-head">
     <div class="zone-head-title">
-      <span class="dot" aria-hidden="true">2</span>
-      <h2 id="ex-donnees-t">Données et téléchargement</h2>
+      <span id="donnees-dot" class="dot" aria-hidden="true">2</span>
+      <h2 id="ex-donnees-t">Choisir les données</h2>
+    </div>
+  </div>
+  <div id="ex-donnees-corps" class="etape-corps">
+    <p id="donnees-chargement" class="ex-hint">Chargement des classes…</p>
+  </div>
+</section>
+
+<section id="ex-format" class="etape" aria-labelledby="ex-format-t">
+  <div class="zone-head">
+    <div class="zone-head-title">
+      <span class="dot ok" aria-hidden="true">✓</span>
+      <h2 id="ex-format-t">Format du fichier <span class="step-note">(réglages par défaut adaptés)</span></h2>
     </div>
   </div>
   <div class="etape-corps">
-    <p class="provisoire">Étape provisoire : le choix des classes par thème, les filtres, le format et le récapitulatif du prototype IGN arrivent dans une prochaine version.</p>
-    <p id="moteur-etat" class="ex-hint" aria-live="polite">Démarrage du moteur d'extraction…</p>
     <div class="champs">
       <div class="champ">
-        <label for="classe">Classe</label>
-        <select id="classe" class="ex-input" disabled><option value="">Chargement des classes…</option></select>
+        <label for="format">Format</label>
+        <select id="format" class="ex-input">
+          <option value="geoparquet">GeoParquet — un fichier par classe, écrit en flux (gros volumes)</option>
+          <option value="gpkg">GeoPackage — un seul fichier, toutes les classes</option>
+        </select>
       </div>
-      <fieldset class="champ">
-        <legend>Format</legend>
-        <label class="radio"><input type="radio" name="format" value="geoparquet" checked> GeoParquet</label>
-        <label class="radio"><input type="radio" name="format" value="gpkg"> GeoPackage</label>
-      </fieldset>
-      <label class="case"><input type="checkbox" id="decouper"> Découper les géométries aux limites de la zone</label>
+      <div class="champ">
+        <label for="crs">Système de coordonnées</label>
+        <select id="crs" class="ex-input">
+          <option value="">WGS 84 — longitude / latitude (celui de la source)</option>
+          <option value="EPSG:2154">Lambert-93 (EPSG:2154)</option>
+          <option value="EPSG:3857">Web Mercator (EPSG:3857)</option>
+        </select>
+      </div>
     </div>
-
-    <div id="estimation" class="estimation" aria-live="polite">
-      <p class="ex-hint">Validez une zone pour obtenir l'estimation.</p>
-    </div>
-
-    <div class="zone-foot">
-      <p id="lien-direct" class="ex-hint" hidden></p>
-      <button type="button" id="extraire" class="btn-p" disabled>Extraire</button>
-      <button type="button" id="enregistrer" class="btn-p" hidden>Enregistrer le fichier</button>
-    </div>
-    <p id="progression" class="progression" aria-live="polite" hidden></p>
+    <label class="case decouper"><input type="checkbox" id="decouper"> Découper les géométries aux limites de la zone</label>
   </div>
+</section>
+
+<section id="ex-recap" class="recap-bloc" aria-labelledby="ex-recap-t">
+  <h2 id="ex-recap-t">Récapitulatif</h2>
+  <dl class="recap">
+    <dt>Zone</dt><dd id="recap-zone" class="mute">Aucune zone choisie</dd>
+    <dt>Données</dt><dd id="recap-donnees" class="mute">Aucune classe choisie</dd>
+    <dt>Fichier</dt><dd id="recap-fichier"></dd>
+  </dl>
+  <div id="estimation" class="estimation" aria-live="polite"></div>
+  <div id="manque" class="alert-error" role="alert" hidden></div>
+  <div class="recap-actions">
+    <button type="button" id="extraire" class="btn-p">Lancer l'extraction</button>
+    <button type="button" id="annuler" class="btn-s" hidden>Modifier ma sélection</button>
+  </div>
+  <p id="progression" class="progression" aria-live="polite" hidden></p>
+  <div id="resultats" class="resultats" hidden></div>
+  <p id="moteur-etat" class="ex-hint" aria-live="polite">Démarrage du moteur d'extraction…</p>
 </section>
 </main>
 
