@@ -1,0 +1,40 @@
+/* Mise en page de l'application autour des étapes (habillage DSFR, sans bloc-marque). */
+
+.entete { border-bottom: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0, 0, 18, .08); }
+.entete-in, .page { max-width: 1200px; margin: 0 auto; padding: 16px; }
+.entete-titre { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; color: var(--blue); }
+.entete-sous { margin: 4px 0 0; font-size: 14px; line-height: 22px; color: var(--text-mute); }
+.page { display: flex; flex-direction: column; gap: 24px; padding-top: 32px; padding-bottom: 48px; }
+
+.etape { display: flex; flex-direction: column; border: 1px solid var(--border); }
+.etape.inactive { opacity: .55; }
+.etape-corps { padding: 0 24px 8px 68px; }
+.provisoire { margin: 0 0 16px; padding: 8px 12px; background: var(--grey-bg); font-size: 14px; line-height: 22px; }
+
+.champs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 32px; }
+.champ { min-width: 220px; margin: 0; padding: 0; border: 0; }
+.champ label, .champ legend { display: block; margin-bottom: 8px; font-weight: 500; color: var(--text); }
+select.ex-input { padding-right: 32px; }
+.radio, .case { display: inline-flex; align-items: center; gap: 8px; margin-right: 16px; color: var(--text); }
+.radio input, .case input { width: 18px; height: 18px; accent-color: var(--blue); }
+
+.estimation { margin-top: 20px; }
+.estimation .chiffres { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0; }
+.estimation .chiffres div { display: flex; flex-direction: column; }
+.estimation dt { font-size: 14px; color: var(--text-mute); }
+.estimation dd { margin: 0; font-size: 24px; line-height: 32px; font-weight: 700; color: var(--text); }
+.alerte { margin: 12px 0 0; padding: 8px 12px; border-left: 4px solid #b34000; background: #fff4f3; color: var(--text); font-size: 14px; line-height: 22px; }
+.alerte.info { border-left-color: var(--blue); background: var(--blue-light); }
+.erreur { color: var(--error); }
+
+.etape .zone-foot { padding: 16px 0; }
+.btn-p:disabled { background: #e5e5e5; color: #929292; cursor: default; }
+.progression { margin: 0 0 16px; font-size: 14px; color: var(--text); }
+
+.pied { border-top: 1px solid var(--border); padding: 24px 16px; text-align: center; font-size: 13px; line-height: 20px; color: var(--text-mute); }
+.pied a { color: var(--blue); margin-left: 8px; }
+
+@media (max-width: 640px) {
+  .etape-corps { padding: 0 16px 8px; }
+  .zone-summary { padding-left: 24px; }
+}

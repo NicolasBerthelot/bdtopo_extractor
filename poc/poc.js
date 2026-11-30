@@ -2,8 +2,8 @@
 // pour une zone, entièrement dans le navigateur. Inclut un banc de mesure sur les
 // résultats de référence du CLAUDE.md.
 
-import { Moteur, bdtopoCatalogue, adminExpressUrl, geojsonToWkt, journalHttp } from './core.js';
-import { simplifiedZone, zoneToWkt, exactZoneGeometry } from './zones.js';
+import { Moteur, bdtopoCatalogue, adminExpressUrl, geojsonToWkt, journalHttp } from '../lib/core.js';
+import { simplifiedZone, zoneToWkt, exactZoneGeometry } from '../lib/zones.js';
 
 // Facteurs taille de sortie / octets par ligne du GeoParquet IGN, calibrés sur les
 // bâtiments de Bordeaux (cf. README) : 156 o/ligne en GeoParquet, 660 o/ligne en GeoPackage.
@@ -239,7 +239,7 @@ async function compterFichier(blob) {
 }
 
 async function compterGpkg(blob, table) {
-  const { loadSqlite } = await import('./gpkg.js');
+  const { loadSqlite } = await import('../lib/gpkg.js');
   const sqlite3 = await loadSqlite();
   const bytes = new Uint8Array(await blob.arrayBuffer());
   const db = new sqlite3.oo1.DB();

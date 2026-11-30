@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extraction BD Topo</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="app/zone.css">
+<link rel="stylesheet" href="app/app.css">
+</head>
+<body>
+<header class="entete">
+  <div class="entete-in">
+    <p class="entete-titre">Extraction BD TOPO®</p>
+    <p class="entete-sous">Choisissez une zone et une classe, estimez le volume, puis téléchargez seulement ce dont vous avez besoin. Tout le traitement se fait dans votre navigateur.</p>
+  </div>
+</header>
+
+<main class="page">
+<section id="ex-zone" aria-labelledby="ex-zone-t">
+  <div class="zone-head">
+    <div class="zone-head-title">
+      <span id="zone-dot" class="dot" aria-hidden="true">1</span>
+      <h2 id="ex-zone-t">Choisir la zone</h2>
+    </div>
+    <button type="button" id="edit-zone" class="btn-s btn-sm" hidden>Modifier la zone</button>
+  </div>
+  <p id="zone-summary" class="zone-summary" hidden></p>
+
+  <div id="zone-editing" class="zone-editing">
+    <div class="zone-body">
+      <!-- Carte -->
+      <div class="map-wrap">
+        <div id="map" role="application" aria-label="Carte de sélection du périmètre. Au clavier, utilisez la recherche à droite."></div>
+
+        <div class="toolbar">
+          <span class="toolbar-label">Outils de sélection</span>
+          <button type="button" class="tool" data-tool="click" title="Sélectionner une région, un département ou une commune sur la carte">
+            <span class="sr">Sélectionner une région, un département ou une commune sur la carte</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h4M10 3h4M17 3h4v4M21 10v3M3 7v3M3 14v4h4" stroke="currentColor" stroke-width="1.6" fill="none"></path><path d="M12 11l8 3-3.5 1.5L15 19z" fill="currentColor"></path></svg>
+          </button>
+          <button type="button" class="tool" data-tool="rect" title="Dessiner un rectangle">
+            <span class="sr">Dessiner un rectangle</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" stroke="currentColor" stroke-width="1.8" fill="none"></rect><rect x="3" y="3" width="4" height="4" fill="#fff" stroke="currentColor" stroke-width="1.6"></rect><rect x="17" y="3" width="4" height="4" fill="#fff" stroke="currentColor" stroke-width="1.6"></rect><rect x="3" y="17" width="4" height="4" fill="#fff" stroke="currentColor" stroke-width="1.6"></rect><rect x="17" y="17" width="4" height="4" fill="#fff" stroke="currentColor" stroke-width="1.6"></rect></svg>
+          </button>
+          <button type="button" class="tool" id="help-btn" aria-expanded="false" title="Aide">
+            <span class="sr">Aide sur les outils de sélection</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" fill="none"></circle><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"></path><circle cx="12" cy="17" r="1.1" fill="currentColor"></circle></svg>
+          </button>
+        </div>
+        <div id="help" role="note" class="help" hidden>
+          <p><strong>Sélection par clic :</strong> cliquez sur une région, un département ou une commune. Le niveau dépend du zoom. Cliquez à nouveau pour retirer.</p>
+          <p><strong>Rectangle :</strong> cliquez-glissez pour dessiner un rectangle.</p>
+          <p><strong>Main :</strong> déplacez la carte sans rien sélectionner.</p>
+        </div>
+
+        <div id="level-msg" class="level-msg" aria-live="polite"></div>
+
+        <div class="map-ctrls">
+          <button type="button" class="tool shadow" data-tool="pan" title="Déplacer la carte">
+            <span class="sr">Déplacer la carte</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10V5.5a1.5 1.5 0 0 1 3 0V12M17 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.8-2.4L4.3 14.4a1.5 1.5 0 0 1 2.4-1.8L8 14.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </button>
+          <div class="zoom-box shadow">
+            <button type="button" class="tool" id="zoom-in" aria-label="Zoomer"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2"></path></svg></button>
+            <button type="button" class="tool sep" id="zoom-out" aria-label="Dézoomer"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="2"></path></svg></button>
+          </div>
+        </div>
+
+        <span id="map-loading" class="map-loading" hidden></span>
+      </div>
+
+      <!-- Panneau -->
+      <div class="panel">
+        <h3>Localiser et sélectionner un périmètre</h3>
+
+        <div class="search-wrap">
+          <label for="ex-search" class="sr">Rechercher une région, un département ou une commune</label>
+          <div role="search" class="search-row">
+            <input id="ex-search" type="search" class="ex-input" placeholder="Région, département, commune…" autocomplete="off">
+            <span aria-hidden="true" class="search-ico"><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" stroke="#fff" stroke-width="2" fill="none"></circle><path d="M16.5 16.5L21 21" stroke="#fff" stroke-width="2"></path></svg></span>
+          </div>
+          <ul id="sugg" class="sugg-list" aria-label="Suggestions" hidden></ul>
+          <p id="search-msg" class="ex-hint" hidden></p>
+        </div>
+
+        <button type="button" id="pick-france" class="btn-t">Sélectionner toute la France</button>
+
+        <div class="picked-block">
+          <h4 id="sel-title">Périmètre sélectionné</h4>
+          <ul id="picked" class="chips" aria-label="Périmètre sélectionné" hidden></ul>
+          <p id="no-picked" class="ex-hint">Recherchez une collectivité, cliquez sur la carte ou dessinez un rectangle avec les outils de sélection.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pied -->
+    <div class="zone-foot">
+      <p id="validate-hint" role="alert" class="validate-hint" hidden>Sélectionnez au moins une zone avant de valider.</p>
+      <button type="button" id="reset-zone" class="btn-s">Réinitialiser</button>
+      <button type="button" id="validate-zone" class="btn-p">Valider la sélection</button>
+    </div>
+  </div>
+</section>
+
+<section id="ex-donnees" class="etape" aria-labelledby="ex-donnees-t">
+  <div class="zone-head">
+    <div class="zone-head-title">
+      <span class="dot" aria-hidden="true">2</span>
+      <h2 id="ex-donnees-t">Données et téléchargement</h2>
+    </div>
+  </div>
+  <div class="etape-corps">
+    <p class="provisoire">Étape provisoire : le choix des classes par thème, les filtres, le format et le récapitulatif du prototype IGN arrivent dans une prochaine version.</p>
+    <p id="moteur-etat" class="ex-hint" aria-live="polite">Démarrage du moteur d'extraction…</p>
+    <div class="champs">
+      <div class="champ">
+        <label for="classe">Classe</label>
+        <select id="classe" class="ex-input" disabled><option>Chargement du catalogue…</option></select>
+      </div>
+      <fieldset class="champ">
+        <legend>Format</legend>
+        <label class="radio"><input type="radio" name="format" value="geoparquet" checked> GeoParquet</label>
+        <label class="radio"><input type="radio" name="format" value="gpkg"> GeoPackage</label>
+      </fieldset>
+      <label class="case"><input type="checkbox" id="decouper"> Découper les géométries aux limites de la zone</label>
+    </div>
+
+    <div id="estimation" class="estimation" aria-live="polite">
+      <p class="ex-hint">Validez une zone pour obtenir l'estimation.</p>
+    </div>
+
+    <div class="zone-foot">
+      <p id="lien-direct" class="ex-hint" hidden></p>
+      <button type="button" id="extraire" class="btn-p" disabled>Extraire</button>
+      <button type="button" id="enregistrer" class="btn-p" hidden>Enregistrer le fichier</button>
+    </div>
+    <p id="progression" class="progression" aria-live="polite" hidden></p>
+  </div>
+</section>
+</main>
+
+<footer class="pied">
+  Outil indépendant et non officiel, sans lien avec l'IGN ni l'État.
+  Données : BD TOPO® et ADMIN EXPRESS COG, © IGN, Licence Ouverte Etalab 2.0.
+  <a href="poc/">Preuve de concept et banc de mesure</a>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module" src="app/app.js"></script>
+</body>
+</html>
