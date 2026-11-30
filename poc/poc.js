@@ -5,9 +5,9 @@
 import { Moteur, bdtopoCatalogue, adminExpressUrl, geojsonToWkt, journalHttp } from './core.js';
 import { simplifiedZone, zoneToWkt, exactZoneGeometry } from './zones.js';
 
-// Facteurs taille de sortie / octets par ligne du GeoParquet IGN. Valeurs de départ,
-// à recalibrer avec les mesures du banc (cf. README).
-const FACTEURS = { geoparquet: 1.0, gpkg: 4.0 };
+// Facteurs taille de sortie / octets par ligne du GeoParquet IGN, calibrés sur les
+// bâtiments de Bordeaux (cf. README) : 156 o/ligne en GeoParquet, 660 o/ligne en GeoPackage.
+const FACTEURS = { geoparquet: 1.1, gpkg: 4.6 };
 
 const $ = (id) => document.getElementById(id);
 const journal = [];
