@@ -112,10 +112,9 @@ export class Moteur {
     await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
     URL.revokeObjectURL(workerUrl);
     // Lecture partielle seulement : jamais de repli sur un GET complet (jusqu'à 9 Go).
-    // L'extension httpfs n'est pas chargée : elle lit Content-Range, que data.geopf.fr
-    // n'expose pas en CORS (« stoi: no conversion »). C'est le client HTTP du worker
-    // DuckDB-WASM qui lit les fichiers, aidé par la sonde ci-dessus.
-    // forceFullHTTPReads doit être explicitement à false (sinon GET complet, observé).
+    // C'est le client HTTP du worker DuckDB-WASM qui lit les fichiers, aidé par la sonde
+    // ci-dessus. forceFullHTTPReads doit être explicitement à false : sans cela, on a
+    // observé un GET complet du fichier.
     await db.open({ filesystem: { reliableHeadRequests: true, allowFullHTTPReads: false, forceFullHTTPReads: false } });
     const conn = await db.connect();
     const m = new Moteur(db, conn, worker, log);
@@ -123,6 +122,12 @@ export class Moteur {
     await conn.query('LOAD spatial');
     await conn.query('SET autoload_known_extensions = false'); // pas d'httpfs implicite
     await conn.query('LOAD parquet');
+    // Les GeoParquet IGN de septembre 2026 (écrits par DuckDB 1.5.5) portent le type
+    // logique Parquet GEOMETRY (CRS en PROJJSON) en plus de la métadonnée « geo ». En WASM
+    // (DuckDB 1.5.4 et 1.5.6), l'interprétation de « geo » échoue (« stoi: no
+    // conversion »). Sans elle, la colonne est quand même lue en GEOMETRY('EPSG:4326')
+    // grâce au type logique ; en écriture, on pose « geo » nous-mêmes (KV_METADATA).
+    await conn.query('SET enable_geoparquet_conversion = false');
     await conn.query(`SET memory_limit = '${memoryLimit}'`);
     await conn.query('SET preserve_insertion_order = false');
     m.bundle = bundle.mainModule.split('/').pop();
@@ -272,8 +277,25 @@ export class Moteur {
   async extraireGeoParquet(url, zone, filtres, { cible = 'opfs', decouper = false } = {}) {
     const L = await this.layout(url);
     const cols = this.attributs(L).map((c) => ident(c.name)).join(', ');
-    const select = `SELECT ${cols}${cols ? ', ' : ''}${this.geomSortie(L, zone, decouper)} AS geom ${this.fromWhere(L, zone, filtres)}`;
-    const opts = "(FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 100000)";
+    // GeoParquet 1.1 : géométrie en WKB, bbox de couverture, métadonnée « geo » posée à
+    // la main (cf. enable_geoparquet_conversion plus haut). CRS omis = OGC:CRS84.
+    const select = `
+      WITH t AS (SELECT ${cols}${cols ? ', ' : ''}${this.geomSortie(L, zone, decouper)} AS __g ${this.fromWhere(L, zone, filtres)})
+      SELECT * EXCLUDE (__g), ST_AsWKB(__g) AS geom,
+             struct_pack(xmin := ST_XMin(__g), ymin := ST_YMin(__g), xmax := ST_XMax(__g), ymax := ST_YMax(__g)) AS bbox
+      FROM t`;
+    const geo = JSON.stringify({
+      version: '1.1.0',
+      primary_column: 'geom',
+      columns: {
+        geom: {
+          encoding: 'WKB',
+          geometry_types: [],
+          covering: { bbox: { xmin: ['bbox', 'xmin'], ymin: ['bbox', 'ymin'], xmax: ['bbox', 'xmax'], ymax: ['bbox', 'ymax'] } },
+        },
+      },
+    });
+    const opts = `(FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 100000, KV_METADATA {geo: ${lit(geo)}})`;
     if (cible === 'opfs') {
       const nom = 'extraction.parquet';
       const root = await navigator.storage.getDirectory();
