@@ -115,7 +115,8 @@ export class Moteur {
     // L'extension httpfs n'est pas chargée : elle lit Content-Range, que data.geopf.fr
     // n'expose pas en CORS (« stoi: no conversion »). C'est le client HTTP du worker
     // DuckDB-WASM qui lit les fichiers, aidé par la sonde ci-dessus.
-    await db.open({ filesystem: { reliableHeadRequests: true, allowFullHTTPReads: false } });
+    // forceFullHTTPReads doit être explicitement à false (sinon GET complet, observé).
+    await db.open({ filesystem: { reliableHeadRequests: true, allowFullHTTPReads: false, forceFullHTTPReads: false } });
     const conn = await db.connect();
     const m = new Moteur(db, conn, worker, log);
     m.version = (await m.rows('SELECT version() AS v'))[0].v;
