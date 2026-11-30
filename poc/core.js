@@ -65,8 +65,13 @@ const __send = XMLHttpRequest.prototype.send;
 const __setH = XMLHttpRequest.prototype.setRequestHeader;
 XMLHttpRequest.prototype.open = function (m, u, ...r) { this.__m = m; this.__range = null; return __open.call(this, m, u, ...r); };
 XMLHttpRequest.prototype.setRequestHeader = function (k, v) { if (String(k).toLowerCase() === 'range') this.__range = v; return __setH.call(this, k, v); };
+const __bc = new BroadcastChannel('sonde-http');
 XMLHttpRequest.prototype.send = function (...a) {
+  const t0 = performance.now();
+  __bc.postMessage({ debut: true, m: this.__m, range: this.__range });
   const out = __send.apply(this, a);
+  const r0 = this.response;
+  __bc.postMessage({ m: this.__m, range: this.__range, status: this.status, octets: r0 && r0.byteLength ? r0.byteLength : 0, ms: Math.round(performance.now() - t0) });
   if (this.__m === 'GET') {
     __http.requetes++;
     if (!this.__range) __http.completes++;
@@ -82,6 +87,13 @@ self.addEventListener('message', (e) => {
   }
 });
 `;
+
+// Journal en direct des requêtes HTTP du worker (lisible même quand le worker est occupé).
+export const journalHttp = [];
+new BroadcastChannel('sonde-http').onmessage = (e) => {
+  journalHttp.push({ t: Math.round(performance.now()), ...e.data });
+  if (journalHttp.length > 2000) journalHttp.splice(0, 1000);
+};
 
 export class Moteur {
   static async demarrer({ memoryLimit = '1GB', log = () => {} } = {}) {

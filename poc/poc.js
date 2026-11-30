@@ -2,7 +2,7 @@
 // pour une zone, entièrement dans le navigateur. Inclut un banc de mesure sur les
 // résultats de référence du CLAUDE.md.
 
-import { Moteur, bdtopoCatalogue, adminExpressUrl, geojsonToWkt } from './core.js';
+import { Moteur, bdtopoCatalogue, adminExpressUrl, geojsonToWkt, journalHttp } from './core.js';
 import { simplifiedZone, zoneToWkt, exactZoneGeometry } from './zones.js';
 
 // Facteurs taille de sortie / octets par ligne du GeoParquet IGN. Valeurs de départ,
@@ -361,4 +361,4 @@ $('copier').onclick = () => navigator.clipboard.writeText($('resultats').textCon
 
 ajouterFiltre('usage_1', '=', 'Résidentiel');
 ajouterFiltre('hauteur', '>=', '8');
-window.__poc = { journal, banc, grosVolume, get moteur() { return moteur; } };
+window.__poc = { journal, journalHttp, banc, grosVolume, get moteur() { return moteur; } };
