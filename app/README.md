@@ -18,9 +18,11 @@ L'estimation sans filtre ne lit rien chez l'IGN : elle additionne les comptes pa
 
 - Étapes 1 à 3 et récapitulatif portés.
 - Estimation progressive : sans filtre, l'index donne le résultat tout de suite ; avec des filtres, il donne une borne (« au plus N »), affinée par une requête en direct.
-- GeoParquet : un fichier par classe, écrit en flux sur le disque (OPFS) ; « Tout enregistrer dans un dossier » sous Chromium. GeoPackage : un seul fichier, une table par classe, construit en mémoire (avertissement au-delà de ~600 Mo estimés).
+- Formats écrits en flux sur le disque (OPFS), un fichier par classe : GeoParquet (recommandé), FlatGeobuf (pilote GDAL de DuckDB, sans index spatial), GeoJSON une entité par ligne (toujours en WGS 84), CSV avec colonne WKT. « Tout enregistrer dans un dossier » sous Chromium. GeoPackage : un seul fichier, une table par classe, construit en mémoire.
+- Conseil de format dans le récapitulatif selon la taille estimée ; onglet « Comment ça marche » (#comment) qui explique lectures partielles, index, débit IGN, formats et usages.
+- Préchargement du pied des fichiers IGN des classes cochées (10 au plus) ; aperçu cartographique après l'extraction (Plan IGN).
 - Classe entière sur toute la France au-delà de 500 Mo : lien direct vers le fichier IGN.
-- Non porté : l'aperçu cartographique après extraction.
+- Facteurs de taille FlatGeobuf, GeoJSON et CSV encore provisoires (à calibrer).
 
 ## Vérifié dans le navigateur (30/11/2026)
 

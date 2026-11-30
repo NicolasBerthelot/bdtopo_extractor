@@ -16,8 +16,18 @@ import { monterChoixDonnees } from './donnees.js';
 
 // Taille du fichier produit / octets par ligne du GeoParquet IGN (calibrage du README de
 // la preuve de concept, bâtiments de Bordeaux).
-const FACTEURS = { geoparquet: 1.1, gpkg: 4.6 };
-const FORMAT_COURT = { geoparquet: 'GeoParquet (un fichier par classe)', gpkg: 'GeoPackage (un seul fichier)' };
+// GeoParquet et GeoPackage calibrés ; FlatGeobuf, GeoJSON et CSV provisoires.
+const FACTEURS = { geoparquet: 1.1, gpkg: 4.6, fgb: 3.2, geojsonl: 4.5, csv: 2.8 };
+const FORMAT_COURT = {
+  geoparquet: 'GeoParquet (un fichier par classe)',
+  fgb: 'FlatGeobuf (un fichier par classe)',
+  gpkg: 'GeoPackage (un seul fichier)',
+  geojsonl: 'GeoJSON, une entité par ligne (un fichier par classe)',
+  csv: 'CSV avec géométrie WKT (un fichier par classe)',
+};
+const EXT = { geoparquet: 'parquet', fgb: 'fgb', geojsonl: 'geojsonl', csv: 'csv' };
+// Formats écrits en flux sur le disque (taille non bornée par la mémoire de l'onglet).
+const EN_FLUX = new Set(['geoparquet', 'fgb', 'geojsonl', 'csv']);
 const CRS_COURT = { '': 'WGS 84', 'EPSG:2154': 'Lambert-93', 'EPSG:3857': 'Web Mercator' };
 // Le GeoPackage se construit dans la mémoire de l'onglet : au-delà, on conseille le GeoParquet.
 const SEUIL_GPKG_OCTETS = 600 * 1024 ** 2;
@@ -74,7 +84,8 @@ let jeton = 0; // invalide les estimations devenues obsolètes
 let donnees = null;
 
 const format = () => $('format').value;
-const crs = () => $('crs').value;
+// GeoJSON (RFC 7946) : toujours en WGS 84.
+const crs = () => (format() === 'geojsonl' ? '' : $('crs').value);
 const cleZone = () => JSON.stringify(etat.zoneSel.picked.map((p) => p.key + (p.bb ? JSON.stringify(p.bb) : '')));
 const signature = () => JSON.stringify([cleZone(), etat.zoneSel.validated, etat.donnees, format(), crs(), $('decouper').checked]);
 const zoneOk = () => etat.zoneSel.validated && etat.zoneSel.picked.length > 0;
@@ -130,6 +141,13 @@ monterChoixZone({
 });
 
 ['format', 'crs', 'decouper'].forEach((id) => $(id).addEventListener('change', () => changement(false)));
+// Le GeoJSON est toujours en WGS 84 : le choix du système n'a alors pas de sens.
+function majCrs() {
+  const gj = $('format').value === 'geojsonl';
+  $('crs').disabled = gj;
+  $('crs-note').hidden = !gj;
+}
+$('format').addEventListener('change', majCrs);
 
 // Préchargement : dès qu'une classe est cochée, le moteur lit en arrière-plan le pied de
 // son fichier IGN (lent au premier accès, puis en cache). L'estimation filtrée et
@@ -296,6 +314,10 @@ async function extraire() {
           const cible = navigator.storage && navigator.storage.getDirectory ? 'opfs' : 'memoire';
           const blob = await etat.moteur.extraireGeoParquet(url, zone, d.filtres, { cible, decouper, crs: systeme, nom: `${d.classe}.parquet` });
           res.fichiers.push({ nom: `${d.classe}_${nomZone()}.parquet`, blob });
+        } else if (f !== 'gpkg') {
+          const cible = navigator.storage && navigator.storage.getDirectory ? 'opfs' : 'memoire';
+          const blob = await etat.moteur.extraireFlux(url, zone, d.filtres, { format: f, cible, decouper, crs: systeme, nom: `${d.classe}.${EXT[f]}` });
+          res.fichiers.push({ nom: `${d.classe}_${nomZone()}.${EXT[f]}`, blob });
         } else {
           total += await etat.moteur.extraireGpkgSqlite(url, zone, d.filtres, {
             decouper, crs: systeme, couche: d.classe, writer, onProgress: (n) => { ecrites = n; },
@@ -398,6 +420,7 @@ function rendre() {
     ? `${pluriel(etat.donnees.length, 'classe', 'classes')} dans ${pluriel(nT, 'thème', 'thèmes')}${nF ? `, ${pluriel(nF, 'filtre', 'filtres')}` : ''}`
     : 'Aucune classe choisie';
   $('recap-donnees').classList.toggle('mute', !dOk);
+  majCrs();
   $('recap-fichier').textContent = `${FORMAT_COURT[format()]} · ${CRS_COURT[crs()]}${$('decouper').checked ? ' · découpé aux limites de la zone' : ''}`;
 
   rendreEstimation(zOk && dOk);
@@ -466,9 +489,7 @@ function rendreEstimation(visible) {
   const alerte = (texte, info = false) => box.append(el('p', { class: info ? 'alerte info' : 'alerte', text: texte }));
   const liens = etat.donnees.filter(lienDirect);
   if (liens.length) alerte(`${liens.map((d) => d.nom).join(', ')} : classe entière sur toute la France, trop volumineuse pour être retraitée dans le navigateur. L'extraction vous donnera le lien direct vers le fichier de l'IGN.`, true);
-  if (f === 'gpkg' && totalTaille > SEUIL_GPKG_OCTETS) {
-    alerte('Le GeoPackage se construit dans la mémoire de l\'onglet : à ce volume, l\'extraction risque d\'échouer. Le GeoParquet s\'écrit en flux sur le disque et convient aux gros volumes.');
-  }
+  recommander(box, f, totalTaille, total);
   const ests = etat.donnees.map((d) => etat.estimations.get(d.classe)).filter(Boolean);
   if (ests.some((e) => e.enCours && !e.erreur)) {
     alerte('Avec des filtres, l\'estimation demande une lecture chez l\'IGN : la première peut prendre jusqu\'à une minute.', true);
@@ -477,6 +498,32 @@ function rendreEstimation(visible) {
     const edition = etat.index && etat.index.edition;
     const decalage = edition && etat.catalogue && etat.catalogue.edition !== edition;
     alerte(`≈ : estimation d'après les contours simplifiés des communes${decalage ? ` (index de l'édition du ${dateFr(edition)})` : ''} ; le nombre réel peut différer de quelques pour cent.`, true);
+  }
+}
+
+// Conseil de format selon le volume estimé (cf. l'onglet « Comment ça marche »).
+function recommander(box, f, taille, n) {
+  if (!n) return;
+  const conseil = (texte, cible, grave) => {
+    const p = el('div', { class: grave ? 'alerte conseil' : 'alerte info conseil' }, el('p', { text: texte }));
+    if (cible && cible !== f) {
+      p.append(el('button', {
+        type: 'button', class: 'btn-t', text: `Passer en ${cible === 'geoparquet' ? 'GeoParquet' : 'FlatGeobuf'}`,
+        onclick: () => { $('format').value = cible; changement(false); },
+      }));
+    }
+    box.append(p);
+  };
+  const lien = ' Détails dans « Comment ça marche ».';
+  if (f === 'gpkg' && taille > SEUIL_GPKG_OCTETS) {
+    conseil(`Gros volume (~ ${fmtO(taille)}) : le GeoPackage se construit dans la mémoire de l'onglet et risque d'échouer. Je recommande le GeoParquet, écrit en flux sur le disque, pour QGIS 3.36 et plus, ArcGIS Pro 3.2 et plus, Python ou DuckDB ; ou le FlatGeobuf pour une version plus ancienne de QGIS.${lien}`, 'geoparquet', true);
+  } else if ((f === 'geojsonl' || f === 'csv') && taille > 500 * 1024 ** 2) {
+    conseil(`Gros volume (~ ${fmtO(taille)}) en format texte : le fichier est 3 à 4 fois plus lourd qu'en GeoParquet et lent à ouvrir. Pour l'analyse et les SIG récents, je recommande le GeoParquet ; pour une version ancienne de QGIS, le FlatGeobuf.${lien}`, 'geoparquet', true);
+  } else if (f === 'gpkg' && taille > 200 * 1024 ** 2) {
+    conseil(`Volume moyen (~ ${fmtO(taille)}) : le GeoPackage reste possible mais occupe la mémoire de l'onglet. Le GeoParquet serait plus sûr.${lien}`, 'geoparquet', false);
+  }
+  if (taille > 2 * 1024 ** 3) {
+    conseil(`Très gros volume (~ ${fmtO(taille)}) : comptez plusieurs dizaines de minutes, selon le débit du serveur de l'IGN, et vérifiez l'espace disque.${window.showSaveFilePicker ? '' : ' Avec Chrome ou Edge, le fichier s\'enregistre directement sur le disque, sans copie.'}`, null, false);
   }
 }
 
@@ -544,6 +591,24 @@ function rendreApercu(box, apercu) {
 }
 
 rendre();
+
+// ---------------------------------------------------------------------------------------
+// Onglets : « Extraire des données » et « Comment ça marche » (#comment).
+
+function onglet() {
+  const aide = location.hash === '#comment';
+  $('comment').hidden = !aide;
+  document.querySelector('main.page').hidden = aide;
+  $('onglet-comment').toggleAttribute('aria-current', aide);
+  $('onglet-extraire').toggleAttribute('aria-current', !aide);
+  if (aide) $('onglet-comment').setAttribute('aria-current', 'page');
+  else $('onglet-extraire').setAttribute('aria-current', 'page');
+  if (aide) window.scrollTo(0, 0);
+  // Les cartes Leaflet recalculent leur taille au retour sur l'onglet.
+  else window.dispatchEvent(new Event('resize'));
+}
+window.addEventListener('hashchange', onglet);
+onglet();
 
 // Accès pour les tests depuis la console.
 window.__app = { etat, extraire, pret, get donnees() { return donnees; } };
