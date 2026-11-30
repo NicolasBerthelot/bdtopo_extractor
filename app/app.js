@@ -23,6 +23,10 @@ const CRS_COURT = { '': 'WGS 84', 'EPSG:2154': 'Lambert-93', 'EPSG:3857': 'Web M
 const SEUIL_GPKG_OCTETS = 600 * 1024 ** 2;
 // Classe entière sur la France au-delà de cette taille : lien direct vers le fichier IGN.
 const SEUIL_LIEN_DIRECT = 500 * 1024 ** 2;
+// Aperçu cartographique : échantillon par classe et total, pour rester léger.
+const APERCU_CLASSE = 300;
+const APERCU_TOTAL = 3000;
+const COULEURS = ['#000091', '#e1000f', '#18753c', '#b34000', '#6a6af4', '#a558a0', '#009081', '#716043', '#c08c65', '#3a3a3a'];
 
 const $ = (id) => document.getElementById(id);
 const fmtN = (n) => Number(n).toLocaleString('fr-FR');
@@ -127,11 +131,30 @@ monterChoixZone({
 
 ['format', 'crs', 'decouper'].forEach((id) => $(id).addEventListener('change', () => changement(false)));
 
+// Préchargement : dès qu'une classe est cochée, le moteur lit en arrière-plan le pied de
+// son fichier IGN (lent au premier accès, puis en cache). L'estimation filtrée et
+// l'extraction démarrent ensuite sans cette attente.
+const prechargees = new Set();
+let filePrechargement = Promise.resolve();
+function precharger() {
+  if (etat.donnees.length > 10) return; // thème entier : on n'encombre pas le moteur
+  for (const d of etat.donnees) {
+    if (prechargees.has(d.classe)) continue;
+    prechargees.add(d.classe);
+    filePrechargement = filePrechargement.then(async () => {
+      await pret;
+      const url = etat.catalogue.classes[d.classe];
+      if (url && !etat.occupe && etat.donnees.some((x) => x.classe === d.classe)) await etat.moteur.layout(url);
+    }).catch(() => {});
+  }
+}
+
 let attente = null;
 /** Toute modification de la sélection : estimation (si utile) et rendu. */
 function changement(reestimer = true) {
   if (etat.resultats && etat.resultats.signature !== signature()) etat.resultats = null;
   if (reestimer) {
+    precharger();
     clearTimeout(attente);
     // Les requêtes en direct partent après une courte pause, pas à chaque clic.
     estimerIndex().then((ok) => { if (ok) attente = setTimeout(estimerDirect, 400); });
@@ -232,7 +255,7 @@ async function extraire() {
   const f = format();
   const systeme = crs() || null;
   const decouper = $('decouper').checked;
-  const res = { signature: sig, fichiers: [], liens: [], erreurs: [] };
+  const res = { signature: sig, fichiers: [], liens: [], erreurs: [], apercu: [] };
   etat.resultats = null;
   rendre();
 
@@ -277,6 +300,12 @@ async function extraire() {
           total += await etat.moteur.extraireGpkgSqlite(url, zone, d.filtres, {
             decouper, crs: systeme, couche: d.classe, writer, onProgress: (n) => { ecrites = n; },
           });
+        }
+        // Aperçu : quelques centaines d'entités, relues dans les blocs déjà en cache.
+        const budget = APERCU_TOTAL - res.apercu.reduce((n, a) => n + a.features.length, 0);
+        if (budget > 0) {
+          const features = await etat.moteur.apercu(url, zone, d.filtres, { decouper, limite: Math.min(APERCU_CLASSE, budget) }).catch(() => []);
+          if (features.length) res.apercu.push({ nom: d.nom, features });
         }
       } catch (err) {
         res.erreurs.push({ nom: d.nom, message: err.message || String(err) });
@@ -453,6 +482,9 @@ function rendreEstimation(visible) {
 
 function rendreResultats(res) {
   const box = $('resultats');
+  // Ne reconstruit que si le résultat a changé (garde la carte et les « Enregistré ✓ »).
+  if (box.resultat === res) return;
+  box.resultat = res;
   box.innerHTML = '';
   box.hidden = !res;
   if (!res) return;
@@ -477,6 +509,38 @@ function rendreResultats(res) {
     box.append(el('button', { type: 'button', class: 'btn-s', text: 'Tout enregistrer dans un dossier', onclick: () => toutEnregistrer(res.fichiers) }));
   }
   if (!res.fichiers.length && !res.liens.length && !res.erreurs.length) box.append(el('p', { class: 'alerte', text: 'Aucune donnée extraite pour cette sélection.' }));
+  if (res.apercu && res.apercu.length) rendreApercu(box, res.apercu);
+}
+
+/* global L */
+function rendreApercu(box, apercu) {
+  const n = apercu.reduce((s, a) => s + a.features.length, 0);
+  const carte = el('div', { class: 'apercu-carte', role: 'img', 'aria-label': 'Aperçu cartographique de l\'extraction' });
+  box.append(
+    el('h3', { class: 'apercu-titre', text: 'Aperçu cartographique' }),
+    el('p', { class: 'ex-hint', text: `Échantillon de ${pluriel(n, 'entité', 'entités')} au plus ${APERCU_CLASSE} par classe, géométries simplifiées. Le fichier contient toutes les entités.` }),
+    carte,
+  );
+  if (!window.L) return;
+  const map = L.map(carte, { preferCanvas: true });
+  L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', {
+    maxZoom: 19, attribution: 'Plan IGN © IGN',
+  }).addTo(map);
+  const groupe = L.featureGroup().addTo(map);
+  const legende = {};
+  apercu.forEach((a, i) => {
+    const c = COULEURS[i % COULEURS.length];
+    const couche = L.geoJSON({ type: 'FeatureCollection', features: a.features.map((g) => ({ type: 'Feature', geometry: g, properties: {} })) }, {
+      style: { color: c, weight: 1.5, fillColor: c, fillOpacity: 0.25 },
+      pointToLayer: (_, ll) => L.circleMarker(ll, { radius: 4, color: c, weight: 1, fillColor: c, fillOpacity: 0.8 }),
+    });
+    couche.addTo(groupe);
+    legende[`<span class="leg" style="background:${c}"></span> ${a.nom.replace(/[<&]/g, ' ')} (${a.features.length})`] = couche;
+  });
+  L.control.layers(null, legende, { collapsed: false }).addTo(map);
+  const b = groupe.getBounds();
+  if (b.isValid()) map.fitBounds(b, { padding: [20, 20], maxZoom: 16 });
+  else map.setView([46.6, 2.4], 5);
 }
 
 rendre();

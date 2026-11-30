@@ -106,3 +106,8 @@ select.ex-input { padding-right: 32px; }
   .recap-bloc { padding: 16px; }
   .zone-summary { padding-left: 24px; }
 }
+
+/* Aperçu cartographique */
+.apercu-titre { margin: 24px 0 4px; font-size: 18px; color: var(--text); }
+.apercu-carte { height: 420px; margin-top: 8px; border: 1px solid var(--border); }
+.leg { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; }
