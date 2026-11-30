@@ -70,6 +70,13 @@ XMLHttpRequest.prototype.send = function (...a) {
   const t0 = performance.now();
   __bc.postMessage({ debut: true, m: this.__m, range: this.__range });
   const out = __send.apply(this, a);
+  // data.geopf.fr répond 200 (et non 206) à un HEAD portant « Range: bytes=0- », alors
+  // que ses GET partiels répondent bien 206 (vérifié avant chaque fichier par
+  // verifierLecturePartielle). DuckDB-WASM exige ce 206 pour lire le fichier par
+  // morceaux : on le lui présente, la taille venant du Content-Length du HEAD.
+  if (this.__m === 'HEAD' && this.__range === 'bytes=0-' && this.status === 200 && this.getResponseHeader('Content-Length')) {
+    Object.defineProperty(this, 'status', { get: () => 206 });
+  }
   const r0 = this.response;
   __bc.postMessage({ m: this.__m, range: this.__range, status: this.status, octets: r0 && r0.byteLength ? r0.byteLength : 0, ms: Math.round(performance.now() - t0) });
   if (this.__m === 'GET') {
@@ -104,14 +111,11 @@ export class Moteur {
     const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), worker);
     await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
     URL.revokeObjectURL(workerUrl);
-    // data.geopf.fr répond 200 (et non 206) à un HEAD avec Range, et n'expose pas
-    // Content-Range en CORS. Avec ces deux options, DuckDB-WASM sonde le fichier par un
-    // GET « bytes=0-0 » (206) puis lit sa taille dans le HEAD : les lectures restent
-    // partielles. Avec reliableHeadRequests à true (défaut), il retombe sur un GET complet
-    // du fichier (jusqu'à 9 Go). verifierLecturePartielle() contrôle le serveur avant.
-    // L'extension httpfs n'est pas chargée : elle lit Content-Range, invisible en CORS
-    // (« stoi: no conversion »).
-    await db.open({ filesystem: { reliableHeadRequests: false, allowFullHTTPReads: true } });
+    // Lecture partielle seulement : jamais de repli sur un GET complet (jusqu'à 9 Go).
+    // L'extension httpfs n'est pas chargée : elle lit Content-Range, que data.geopf.fr
+    // n'expose pas en CORS (« stoi: no conversion »). C'est le client HTTP du worker
+    // DuckDB-WASM qui lit les fichiers, aidé par la sonde ci-dessus.
+    await db.open({ filesystem: { reliableHeadRequests: true, allowFullHTTPReads: false } });
     const conn = await db.connect();
     const m = new Moteur(db, conn, worker, log);
     m.version = (await m.rows('SELECT version() AS v'))[0].v;
