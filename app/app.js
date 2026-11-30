@@ -246,7 +246,9 @@ function rendre() {
       dl.appendChild(div);
     };
     item(e.france ? 'Entités' : 'Entités (estimation)', fmtN(e.count));
-    item(`Taille ${f === 'gpkg' ? 'GeoPackage' : 'GeoParquet'} (estimation)`, `~ ${fmtO(taille)}`);
+    const lienDirect = e.france && e.octetsClasse > SEUIL_LIEN_DIRECT;
+    if (lienDirect) item('Taille du fichier IGN (environ)', `~ ${fmtO(e.octetsClasse)}`);
+    else item(`Taille ${f === 'gpkg' ? 'GeoPackage' : 'GeoParquet'} (estimation)`, `~ ${fmtO(taille)}`);
     box.appendChild(dl);
     extractible = e.count > 0;
     const alerte = (texte, info = false) => {
@@ -256,13 +258,13 @@ function rendre() {
       box.appendChild(p);
     };
     if (e.count === 0) alerte('Aucune entité de cette classe dans la zone.', true);
-    if (e.france && e.octetsClasse > SEUIL_LIEN_DIRECT) {
+    if (lienDirect) {
       extractible = false;
       lien.hidden = false;
       lien.innerHTML = 'La classe entière sur toute la France se télécharge directement chez l\'IGN, sans traitement : <a></a>';
       const a = lien.querySelector('a');
       a.href = e.url;
-      a.textContent = `${e.classe}.parquet (${fmtO(e.octetsClasse)})`;
+      a.textContent = `${e.classe}.parquet`;
     } else if (f === 'gpkg' && taille > SEUIL_GPKG_OCTETS) {
       alerte('Le GeoPackage se construit dans la mémoire de l\'onglet : à ce volume, l\'extraction risque d\'échouer. Le GeoParquet s\'écrit en flux sur le disque et convient aux gros volumes.');
     } else if (!e.france) {
