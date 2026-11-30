@@ -25,7 +25,7 @@ DuckDB-WASM `1.33.1-dev65.0` (DuckDB 1.5.6, extensions `spatial` et `parquet`), 
 
 ## Résultats (30/11/2026)
 
-Mesuré dans le navigateur intégré de l'application Claude (Chromium 156, Windows, 6 cœurs, 16 Go), édition BD Topo du 15/09/2026, limite mémoire DuckDB 1 Go. Les durées dépendent beaucoup du serveur IGN, qui a marqué des pauses de 2 à 120 s sur certaines requêtes pendant les mesures.
+Mesuré le 30/11/2026 dans le navigateur intégré de l'application Claude (Chromium 156, Windows, 6 cœurs, 16 Go), édition BD Topo du 15/09/2026, limite mémoire DuckDB 1 Go. Les durées dépendent beaucoup du serveur IGN, qui a marqué des pauses de 2 à 120 s sur certaines requêtes pendant les mesures.
 
 ### Estimation et comptage exact
 
@@ -51,11 +51,18 @@ Mesuré dans le navigateur intégré de l'application Claude (Chromium 156, Wind
 | Bordeaux | GeoParquet, en flux (OPFS) | 91 783 | 13,7 Mo | 3 s (en cache) à 43 s | < 570 Mo | 13 Mo |
 | Bordeaux | GeoParquet découpé aux limites | 91 783 | 13,7 Mo | 17 s (en cache) | < 570 Mo | 27 Mo |
 | Bordeaux | GeoPackage (SQLite WASM) | 91 783 | 57,7 Mo | 2 min 32 | 482 Mo | 146 Mo |
-| Gironde, toutes les classes `batiment` | voir « Gros volume » | | | | | |
+| Gironde (département) | GeoParquet, en flux (OPFS) | 1 324 645 | 180 Mo | 6 min 30 | 648 Mo | 22 Mo |
 
 Volume téléchargé : une extraction lit, pour chaque groupe de lignes qui recoupe l'emprise, les colonnes en entier. Avec des groupes de 123 000 bâtiments, même une petite commune coûte de 40 à 120 Mo de lecture distante. C'est la principale piste d'optimisation (voir plus bas).
 
 Calibrage de la taille estimée, à partir des octets par ligne du GeoParquet IGN (143 o/ligne pour `batiment`) : 156 o/ligne en GeoParquet (facteur 1,1) et 660 o/ligne en GeoPackage (facteur 4,6). Le repère du `CLAUDE.md` (65 Mo pour 91 794 bâtiments en GeoPackage écrit par GDAL) est cohérent avec les 57,7 Mo obtenus ici.
+
+### Gros volume : bâtiments de Gironde
+
+- **Estimation** : 1 322 917 bâtiments et 181 Mo en GeoParquet, en 4 min 10 (serveur IGN lent, ~0,5 Mo/s pendant la mesure ; la version Streamlit mesurait 20 s).
+- **Extraction GeoParquet en flux sur disque** : 1 324 645 bâtiments, fichier de 180 Mo (la taille estimée était juste à 0,1 % près), 6 min 30, 714 Mo lus sur `data.geopf.fr` en 292 requêtes, 14 reprises après délai dépassé.
+- **Mémoire** : pic WASM de 648 Mo avec une limite DuckDB à 1 Go, tas JS de 22 Mo. Le fichier ne passe jamais par la mémoire de l'onglet : c'est 13 fois le plafond de la version Streamlit (100 000 entités), sans difficulté.
+- **GeoPackage** : non tenté à ce volume. Avec l'écrivain actuel (en mémoire, ~600 entités/s), il faudrait environ 870 Mo de base SQLite plus la copie d'export, et plus d'une demi-heure.
 
 ### Contrôle des fichiers produits
 
