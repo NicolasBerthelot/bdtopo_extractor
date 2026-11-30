@@ -75,7 +75,7 @@ export async function exactZoneGeometry(fgbUrl, zone) {
   const pad = 0.01;
   const [xmin, ymin, xmax, ymax] = zone.bbox;
   const rect = { minX: xmin - pad, minY: ymin - pad, maxX: xmax + pad, maxY: ymax + pad };
-  for await (const feature of deserialize(fgbUrl, rect)) {
+  for await (const feature of deserialize(fgbUrl, { rect })) {
     if (String(feature.properties.code_insee) === zone.code) return feature.geometry;
   }
   throw new Error(`${zone.kind} ${zone.code} introuvable dans Admin Express`);
