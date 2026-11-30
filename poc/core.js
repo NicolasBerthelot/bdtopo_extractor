@@ -57,10 +57,28 @@ const __grab = (r) => { const i = r && (r.instance || r); if (i && i.exports) fo
 const __inst = WebAssembly.instantiate;
 WebAssembly.instantiate = function (...a) { return __inst.apply(this, a).then(__grab); };
 if (WebAssembly.instantiateStreaming) { const __s = WebAssembly.instantiateStreaming; WebAssembly.instantiateStreaming = function (...a) { return __s.apply(this, a).then(__grab); }; }
+// Compteur des requêtes HTTP du worker (DuckDB lit les fichiers distants par XHR
+// synchrones, avec un en-tête Range) : nombre de requêtes et octets reçus.
+const __http = { requetes: 0, octets: 0, completes: 0 };
+const __open = XMLHttpRequest.prototype.open;
+const __send = XMLHttpRequest.prototype.send;
+const __setH = XMLHttpRequest.prototype.setRequestHeader;
+XMLHttpRequest.prototype.open = function (m, u, ...r) { this.__m = m; this.__range = null; return __open.call(this, m, u, ...r); };
+XMLHttpRequest.prototype.setRequestHeader = function (k, v) { if (String(k).toLowerCase() === 'range') this.__range = v; return __setH.call(this, k, v); };
+XMLHttpRequest.prototype.send = function (...a) {
+  const out = __send.apply(this, a);
+  if (this.__m === 'GET') {
+    __http.requetes++;
+    if (!this.__range) __http.completes++;
+    const r = this.response;
+    __http.octets += r && r.byteLength ? r.byteLength : 0;
+  }
+  return out;
+};
 self.addEventListener('message', (e) => {
   if (e.data && e.data.__sonde) {
     e.stopImmediatePropagation();
-    e.ports[0].postMessage(__mems.reduce((s, m) => Math.max(s, m.buffer.byteLength), 0));
+    e.ports[0].postMessage({ wasm: __mems.reduce((s, m) => Math.max(s, m.buffer.byteLength), 0), http: { ...__http } });
   }
 });
 `;
@@ -74,14 +92,20 @@ export class Moteur {
     const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), worker);
     await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
     URL.revokeObjectURL(workerUrl);
-    // Interdit tout repli sur un téléchargement complet si une lecture partielle échoue
-    // (un fichier fait jusqu'à 9 Go).
-    await db.open({ filesystem: { allowFullHTTPReads: false } });
+    // data.geopf.fr répond 200 (et non 206) à un HEAD avec Range, et n'expose pas
+    // Content-Range en CORS. Avec ces deux options, DuckDB-WASM sonde le fichier par un
+    // GET « bytes=0-0 » (206) puis lit sa taille dans le HEAD : les lectures restent
+    // partielles. Avec reliableHeadRequests à true (défaut), il retombe sur un GET complet
+    // du fichier (jusqu'à 9 Go). verifierLecturePartielle() contrôle le serveur avant.
+    // L'extension httpfs n'est pas chargée : elle lit Content-Range, invisible en CORS
+    // (« stoi: no conversion »).
+    await db.open({ filesystem: { reliableHeadRequests: false, allowFullHTTPReads: true } });
     const conn = await db.connect();
     const m = new Moteur(db, conn, worker, log);
     m.version = (await m.rows('SELECT version() AS v'))[0].v;
     await conn.query('LOAD spatial');
-    try { await conn.query('LOAD httpfs'); } catch { /* lecture HTTP native du worker */ }
+    await conn.query('SET autoload_known_extensions = false'); // pas d'httpfs implicite
+    await conn.query('LOAD parquet');
     await conn.query(`SET memory_limit = '${memoryLimit}'`);
     await conn.query('SET preserve_insertion_order = false');
     m.bundle = bundle.mainModule.split('/').pop();
@@ -96,8 +120,8 @@ export class Moteur {
     this.cacheLayout = new Map();
   }
 
-  /** Pic de mémoire WebAssembly du worker DuckDB, en octets. */
-  memoireWasm() {
+  /** { wasm: pic de mémoire WebAssembly du worker, http: { requetes, octets, completes } } */
+  sonde() {
     return new Promise((resolve) => {
       const ch = new MessageChannel();
       ch.port1.onmessage = (e) => resolve(e.data);
@@ -116,6 +140,7 @@ export class Moteur {
 
   async layout(url) {
     if (this.cacheLayout.has(url)) return this.cacheLayout.get(url);
+    await verifierLecturePartielle(url);
     const u = lit(url);
     const kv = await this.rows(`SELECT decode(value) AS v FROM parquet_kv_metadata(${u}) WHERE decode(key) = 'geo'`);
     const cols = await this.rows(`SELECT column_name AS name, column_type AS type FROM (DESCRIBE SELECT * FROM read_parquet(${u}))`);
@@ -306,6 +331,13 @@ export class Moteur {
     const bytes = w.finish();
     return new Blob([bytes], { type: 'application/geopackage+sqlite3' });
   }
+}
+
+/** Refuse un fichier dont le serveur ne sert pas les lectures partielles (206). */
+async function verifierLecturePartielle(url) {
+  const r = await fetch(url, { headers: { Range: 'bytes=0-0' } });
+  await r.arrayBuffer();
+  if (r.status !== 206) throw new Error(`Le serveur ne permet pas la lecture partielle de ${url} (HTTP ${r.status})`);
 }
 
 // ---------------------------------------------------------------------------------------

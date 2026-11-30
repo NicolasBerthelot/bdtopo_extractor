@@ -42,6 +42,7 @@ async function mesurer(operation, contexte, fn) {
   };
   echantillon();
   const timer = setInterval(echantillon, 100);
+  const avant = moteur ? await moteur.sonde() : null;
   const t0 = performance.now();
   const ligne = { operation, ...contexte };
   try {
@@ -53,7 +54,15 @@ async function mesurer(operation, contexte, fn) {
     clearInterval(timer);
     echantillon();
     ligne.duree_ms = Math.round(performance.now() - t0);
-    ligne.wasm_max_octets = moteur ? await moteur.memoireWasm() : null;
+    if (moteur) {
+      const s = await moteur.sonde();
+      if (s) {
+        ligne.wasm_max_octets = s.wasm;
+        ligne.http_requetes = s.http.requetes - (avant ? avant.http.requetes : 0);
+        ligne.http_octets = s.http.octets - (avant ? avant.http.octets : 0);
+        ligne.http_lectures_completes = s.http.completes - (avant ? avant.http.completes : 0);
+      }
+    }
     ligne.tas_js_max_octets = tasMax || null;
   }
   journal.push(ligne);
@@ -74,6 +83,7 @@ function afficherJournal() {
       l.attendu != null ? fmtN(l.attendu) : '',
       fmtO(l.taille_octets ?? l.taille_estimee_octets),
       fmtS(l.duree_ms),
+      l.http_requetes != null ? `${fmtN(l.http_requetes)} req. · ${fmtO(l.http_octets)}` : '',
       fmtO(l.wasm_max_octets),
       fmtO(l.tas_js_max_octets),
     ];
