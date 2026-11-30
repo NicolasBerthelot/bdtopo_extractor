@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preuve de concept — Extraction BD Topo dans le navigateur</title>
+  <style>
+    @font-face { font-family: Marianne; src: url('https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.14.2/dist/fonts/Marianne-Regular.woff2') format('woff2'); font-weight: 400; }
+    @font-face { font-family: Marianne; src: url('https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.14.2/dist/fonts/Marianne-Bold.woff2') format('woff2'); font-weight: 700; }
+    :root { --bleu: #000091; --bleu-clair: #e3e3fd; --gris: #666; --bord: #ddd; --fond: #fff; --texte: #161616; --erreur: #ce0500; --ecart: #fff4e5; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Marianne, Arial, sans-serif; color: var(--texte); background: var(--fond); line-height: 1.5; }
+    header { border-bottom: 1px solid var(--bord); padding: 16px; }
+    header h1 { margin: 0; font-size: 1.4rem; color: var(--bleu); }
+    header p { margin: 4px 0 0; color: var(--gris); }
+    main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    section { border: 1px solid var(--bord); padding: 16px; margin-bottom: 16px; }
+    h2 { font-size: 1.1rem; margin: 0 0 12px; }
+    label { display: block; font-weight: 700; margin: 8px 0 4px; }
+    input, select { font: inherit; padding: 6px 8px; border: 0; border-bottom: 2px solid #3a3a3a; background: #eee; }
+    .ligne { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+    .filtre { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .filtre .valeurs { flex: 1; min-width: 160px; }
+    button { font: inherit; padding: 8px 16px; border: 1px solid var(--bleu); background: var(--bleu); color: #fff; cursor: pointer; }
+    button.secondaire, .fr-btn--tertiary { background: #fff; color: var(--bleu); }
+    button:disabled { opacity: .45; cursor: default; }
+    .boutons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .statut { padding: 8px 12px; background: var(--bleu-clair); }
+    .statut.erreur { background: #ffe9e9; color: var(--erreur); }
+    .table { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+    th, td { border-bottom: 1px solid var(--bord); padding: 4px 6px; text-align: left; vertical-align: top; }
+    tr.erreur td { color: var(--erreur); }
+    tr.ecart td { background: var(--ecart); }
+    pre { max-height: 240px; overflow: auto; background: #f6f6f6; padding: 8px; font-size: .75rem; }
+    footer { color: var(--gris); font-size: .85rem; padding: 16px; border-top: 1px solid var(--bord); text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Extraction BD Topo dans le navigateur</h1>
+    <p>Preuve de concept : estimation, extraction DuckDB-WASM, GeoParquet et GeoPackage, sans serveur.</p>
+  </header>
+  <main>
+    <section>
+      <h2>1. Moteur</h2>
+      <div class="ligne">
+        <div>
+          <label for="memoire">Limite mémoire DuckDB</label>
+          <select id="memoire"><option>512MB</option><option selected>1GB</option><option>2GB</option><option>3GB</option></select>
+        </div>
+        <button id="demarrer">Démarrer</button>
+      </div>
+      <p id="moteur" style="color: var(--gris)">Non démarré.</p>
+    </section>
+
+    <section>
+      <h2>2. Requête</h2>
+      <div class="ligne">
+        <div>
+          <label for="zone-type">Zone</label>
+          <select id="zone-type"><option value="commune" selected>Commune</option><option value="departement">Département</option><option value="france">France entière</option></select>
+        </div>
+        <div>
+          <label for="zone-code">Code INSEE</label>
+          <input id="zone-code" value="68277" size="8">
+        </div>
+        <div>
+          <label for="classe">Classe</label>
+          <select id="classe"><option>batiment</option></select>
+        </div>
+        <div>
+          <label><input type="checkbox" id="decouper"> Découper aux limites de la zone</label>
+        </div>
+      </div>
+      <label>Filtres attributaires</label>
+      <div id="filtres"></div>
+      <button type="button" class="secondaire" id="ajouter-filtre">+ Ajouter un filtre</button>
+      <div class="boutons">
+        <button id="estimer" data-besoin-moteur disabled>Estimer</button>
+        <button id="compter" class="secondaire" data-besoin-moteur disabled>Compter exactement</button>
+      </div>
+      <div class="boutons">
+        <button data-format="geoparquet-opfs" data-besoin-moteur disabled>GeoParquet (en flux, disque)</button>
+        <button data-format="geoparquet-memoire" class="secondaire" data-besoin-moteur disabled>GeoParquet (mémoire)</button>
+        <button data-format="gpkg-sqlite" data-besoin-moteur disabled>GeoPackage (SQLite WASM)</button>
+        <button data-format="gpkg-gdal" class="secondaire" data-besoin-moteur disabled>GeoPackage (GDAL de DuckDB)</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Banc de mesure</h2>
+      <p>Rejoue les résultats de référence (estimation et comptage exact), puis extrait Riquewihr et Bordeaux dans les quatre variantes de sortie.</p>
+      <div class="boutons">
+        <button id="banc" data-besoin-moteur disabled>Lancer les tests de référence</button>
+        <button id="gros-volume" class="secondaire" data-besoin-moteur disabled>Test gros volume (bâtiments de Gironde)</button>
+      </div>
+    </section>
+
+    <p id="statut" class="statut">Cliquez sur « Démarrer ».</p>
+
+    <section>
+      <h2>Journal</h2>
+      <div class="table">
+        <table id="journal">
+          <thead><tr><th>Opération</th><th>Zone</th><th>Classe et filtres</th><th>Entités</th><th>Attendu</th><th>Taille</th><th>Durée</th><th>Réseau</th><th>Pic WASM</th><th>Pic tas JS</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="boutons"><button class="secondaire" id="copier">Copier les résultats (JSON)</button></div>
+      <pre id="resultats"></pre>
+    </section>
+  </main>
+  <footer>
+    Outil indépendant et non officiel, sans lien avec l'IGN ni l'État. Données : BD TOPO® et ADMIN EXPRESS COG, © IGN, Licence Ouverte Etalab 2.0.
+  </footer>
+  <script type="module" src="./poc.js"></script>
+</body>
+</html>
