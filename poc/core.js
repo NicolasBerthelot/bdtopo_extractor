@@ -59,17 +59,45 @@ WebAssembly.instantiate = function (...a) { return __inst.apply(this, a).then(__
 if (WebAssembly.instantiateStreaming) { const __s = WebAssembly.instantiateStreaming; WebAssembly.instantiateStreaming = function (...a) { return __s.apply(this, a).then(__grab); }; }
 // Compteur des requêtes HTTP du worker (DuckDB lit les fichiers distants par XHR
 // synchrones, avec un en-tête Range) : nombre de requêtes et octets reçus.
-const __http = { requetes: 0, octets: 0, completes: 0 };
+const __http = { requetes: 0, octets: 0, completes: 0, reprises: 0 };
 const __open = XMLHttpRequest.prototype.open;
 const __send = XMLHttpRequest.prototype.send;
 const __setH = XMLHttpRequest.prototype.setRequestHeader;
-XMLHttpRequest.prototype.open = function (m, u, ...r) { this.__m = m; this.__range = null; return __open.call(this, m, u, ...r); };
-XMLHttpRequest.prototype.setRequestHeader = function (k, v) { if (String(k).toLowerCase() === 'range') this.__range = v; return __setH.call(this, k, v); };
+XMLHttpRequest.prototype.open = function (m, u, ...r) {
+  this.__m = m; this.__u = u; this.__async = r.length ? r[0] : true; this.__range = null; this.__h = [];
+  return __open.call(this, m, u, ...r);
+};
+XMLHttpRequest.prototype.setRequestHeader = function (k, v) {
+  this.__h.push([k, v]);
+  if (String(k).toLowerCase() === 'range') this.__range = v;
+  return __setH.call(this, k, v);
+};
 const __bc = new BroadcastChannel('sonde-http');
+// Les XHR synchrones de DuckDB n'ont pas de délai d'expiration : un serveur IGN qui ne
+// répond plus bloque l'onglet indéfiniment (observé : plus de 2 min sur une requête).
+// On impose un délai et on réessaie quelques fois les lectures partielles.
+const __DELAI_MS = 30000;
+const __ESSAIS = 4;
 XMLHttpRequest.prototype.send = function (...a) {
+  const partiel = this.__async === false && this.__m === 'GET' && this.__range;
+  const responseType = this.responseType;
   const t0 = performance.now();
   __bc.postMessage({ debut: true, m: this.__m, range: this.__range });
-  const out = __send.apply(this, a);
+  let out;
+  for (let essai = 1; ; essai++) {
+    try {
+      if (partiel) this.timeout = __DELAI_MS;
+      out = __send.apply(this, a);
+      if (!partiel || this.status < 500 || essai >= __ESSAIS) break;
+    } catch (e) {
+      if (!partiel || essai >= __ESSAIS) throw e;
+    }
+    __http.reprises++;
+    __bc.postMessage({ reprise: essai, m: this.__m, range: this.__range });
+    __open.call(this, this.__m, this.__u, false);
+    for (const [k, v] of this.__h) __setH.call(this, k, v);
+    this.responseType = responseType;
+  }
   // data.geopf.fr répond 200 (et non 206) à un HEAD portant « Range: bytes=0- », alors
   // que ses GET partiels répondent bien 206 (vérifié avant chaque fichier par
   // verifierLecturePartielle). DuckDB-WASM exige ce 206 pour lire le fichier par
@@ -82,8 +110,7 @@ XMLHttpRequest.prototype.send = function (...a) {
   if (this.__m === 'GET') {
     __http.requetes++;
     if (!this.__range) __http.completes++;
-    const r = this.response;
-    __http.octets += r && r.byteLength ? r.byteLength : 0;
+    __http.octets += r0 && r0.byteLength ? r0.byteLength : 0;
   }
   return out;
 };
