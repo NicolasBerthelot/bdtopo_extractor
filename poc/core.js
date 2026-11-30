@@ -1,7 +1,7 @@
 // Cœur de l'extraction : DuckDB-WASM sur les GeoParquet de la BD Topo, portage en JS de
 // la logique de extract.py (version Streamlit).
 
-import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.33.1-dev57.0/+esm';
+import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.33.1-dev65.0/+esm';
 import { loadSqlite, GpkgWriter } from './gpkg.js';
 
 const CATALOGUE = 'https://telecharger.geoplateforme.fr';
