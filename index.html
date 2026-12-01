@@ -13,8 +13,60 @@
   <div class="entete-in">
     <p class="entete-titre">Extraction BD TOPO®</p>
     <p class="entete-sous">Choisissez une zone et une classe, estimez le volume, puis téléchargez seulement ce dont vous avez besoin. Tout le traitement se fait dans votre navigateur.</p>
+    <nav class="onglets" aria-label="Sections">
+      <a href="#" id="onglet-extraire" aria-current="page">Extraire des données</a>
+      <a href="#comment" id="onglet-comment">Comment ça marche</a>
+    </nav>
   </div>
 </header>
+
+<section id="comment" class="page aide" aria-labelledby="comment-t" hidden>
+  <h1 id="comment-t">Comment ça marche</h1>
+
+  <h2>Tout se passe dans votre navigateur</h2>
+  <p>L'IGN publie chaque classe de la BD TOPO® pour toute la France dans un seul fichier GeoParquet : jusqu'à 9 Go pour les bâtiments. Cet outil ne télécharge pas ces fichiers en entier. Votre navigateur lit seulement les morceaux utiles, directement sur le serveur de l'IGN, grâce à des requêtes partielles :</p>
+  <ol>
+    <li><strong>L'index du fichier</strong> (quelques Mo à la fin) : il décrit des blocs d'environ 100 000 entités, avec l'emprise de chacun.</li>
+    <li><strong>Les blocs qui touchent votre zone</strong>, et seulement les colonnes nécessaires. Les filtres (par exemple « hauteur ≥ 8 ») sont appliqués pendant la lecture.</li>
+  </ol>
+  <p>Aucun serveur intermédiaire : vos sélections et vos fichiers ne quittent pas votre ordinateur. Le moteur de calcul est <a href="https://duckdb.org/docs/stable/clients/wasm/overview" target="_blank" rel="noopener">DuckDB-WASM</a>, téléchargé une fois (environ 36 Mo) puis gardé en cache.</p>
+
+  <h2>Pourquoi l'estimation est immédiate, et l'extraction plus longue</h2>
+  <p>Le site embarque un index, recalculé chaque semaine, qui compte les entités de chaque classe par commune. L'estimation sans filtre est donc instantanée. Avec des filtres, elle affiche d'abord une borne, puis l'affine en lisant le fichier de l'IGN.</p>
+  <p>L'extraction, elle, doit lire les données. Sa durée dépend surtout du débit du serveur de l'IGN, qui varie : la première lecture d'un fichier peut prendre jusqu'à une minute, et le serveur marque parfois des pauses. Repères mesurés : bâtiments de Riquewihr, quelques secondes ; bâtiments de Bordeaux (92 000), environ 2 minutes ; bâtiments de la Gironde (1,3 million, 714 Mo lus), environ 6 minutes 30.</p>
+  <p>Pour gagner du temps, le site lit l'index du fichier dès que vous cochez une classe, pendant que vous réglez le reste.</p>
+
+  <h2>Formats : écrits en flux ou construits en mémoire</h2>
+  <p>Un format « en flux » s'écrit au fil de la lecture, directement sur le disque : sa taille n'est limitée que par votre espace disque. Le GeoPackage, lui, est une base SQLite qui a besoin de revenir sur ce qu'elle a déjà écrit : il se construit dans la mémoire de l'onglet, limitée à quelques Go selon le navigateur. Au-delà de quelques centaines de Mo, l'extraction en GeoPackage risque d'échouer.</p>
+  <div class="table-scroll">
+  <table class="formats">
+    <caption class="sr">Formats proposés</caption>
+    <thead><tr><th scope="col">Format</th><th scope="col">Écriture</th><th scope="col">Taille</th><th scope="col">S'ouvre avec</th><th scope="col">Pour quel usage</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">GeoParquet</th><td>en flux</td><td>la plus compacte</td><td>QGIS 3.36 et plus, ArcGIS Pro 3.2 et plus, GeoPandas, DuckDB, R (sfarrow)</td><td><strong>Recommandé</strong>, en particulier pour les gros volumes et l'analyse</td></tr>
+      <tr><th scope="row">FlatGeobuf</th><td>en flux</td><td>environ 3 fois le GeoParquet</td><td>toutes les versions de QGIS, GDAL et OGR</td><td>Gros volumes avec un logiciel plus ancien</td></tr>
+      <tr><th scope="row">GeoJSON (une entité par ligne)</th><td>en flux</td><td>environ 4 fois le GeoParquet</td><td>QGIS, GDAL, outils web et texte</td><td>Petits volumes, web, scripts ; toujours en WGS 84</td></tr>
+      <tr><th scope="row">CSV (géométrie en WKT)</th><td>en flux</td><td>environ 2,5 fois le GeoParquet</td><td>tableurs, bases de données, QGIS (colonne WKT)</td><td>Petits volumes, attributs avant tout</td></tr>
+      <tr><th scope="row">GeoPackage</th><td>en mémoire</td><td>environ 4 fois le GeoParquet</td><td>tous les SIG</td><td>Petits et moyens volumes ; toutes les classes dans un seul fichier</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Les formats en flux donnent un fichier par classe. Sous Chrome et Edge, « Tout enregistrer dans un dossier » les dépose d'un coup.</p>
+
+  <h2>Conseils pour les gros volumes</h2>
+  <ul>
+    <li>Utilisez le GeoParquet, ou le FlatGeobuf si votre logiciel ne lit pas le GeoParquet.</li>
+    <li>Préférez Chrome ou Edge : le fichier, écrit dans l'espace de stockage du site, est copié sur votre disque sans repasser par la mémoire.</li>
+    <li>Ajoutez des filtres : ils réduisent à la fois la lecture et le fichier.</li>
+    <li>Pour une classe entière sur toute la France, sans filtre, téléchargez directement le fichier de l'IGN : le site vous donne le lien.</li>
+    <li>Le découpage aux limites de la zone et la reprojection (Lambert-93) demandent un peu plus de calcul, sans changer le volume lu.</li>
+  </ul>
+
+  <h2>Précision de l'estimation</h2>
+  <p>L'estimation compte les entités dont le centre de l'emprise tombe dans des contours de communes simplifiés (à environ 50 m). L'écart avec le résultat réel est en général inférieur à 1 % ; il peut être plus grand pour une petite zone, ou pour de longs objets (routes, cours d'eau) qui débordent de la zone. La taille du fichier est déduite de la taille moyenne d'une entité dans le fichier de l'IGN.</p>
+
+  <p><a href="#" class="btn-s retour">Revenir à l'extraction</a></p>
+</section>
 
 <main class="page">
 <section id="ex-zone" aria-labelledby="ex-zone-t">
@@ -127,9 +179,17 @@
       <div class="champ">
         <label for="format">Format</label>
         <select id="format" class="ex-input">
-          <option value="geoparquet">GeoParquet — un fichier par classe, écrit en flux (gros volumes)</option>
-          <option value="gpkg">GeoPackage — un seul fichier, toutes les classes</option>
+          <optgroup label="Écrits en flux sur le disque : tous volumes">
+            <option value="geoparquet">GeoParquet (recommandé) — QGIS 3.36+, ArcGIS Pro 3.2+, Python, DuckDB</option>
+            <option value="fgb">FlatGeobuf — toutes versions de QGIS, GDAL</option>
+            <option value="geojsonl">GeoJSON, une entité par ligne — web, outils texte</option>
+            <option value="csv">CSV avec géométrie WKT — tableur, bases de données</option>
+          </optgroup>
+          <optgroup label="Construit en mémoire : petits et moyens volumes">
+            <option value="gpkg">GeoPackage — un seul fichier pour toutes les classes</option>
+          </optgroup>
         </select>
+        <p class="ex-hint"><a href="#comment">Quel format choisir ?</a></p>
       </div>
       <div class="champ">
         <label for="crs">Système de coordonnées</label>
@@ -138,6 +198,7 @@
           <option value="EPSG:2154">Lambert-93 (EPSG:2154)</option>
           <option value="EPSG:3857">Web Mercator (EPSG:3857)</option>
         </select>
+        <p id="crs-note" class="ex-hint" hidden>Le GeoJSON est toujours en WGS 84 (norme RFC 7946).</p>
       </div>
     </div>
     <label class="case decouper"><input type="checkbox" id="decouper"> Découper les géométries aux limites de la zone</label>
